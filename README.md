@@ -27,7 +27,7 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 #### Œuf surprise
 
 - On tapote l’œuf (ou on secoue le téléphone) : il se fissure à chaque palier, puis éclôt au 10ᵉ coup sur le symbole du bon sexe.
-- Sur iPhone, la secousse demande une autorisation : un bouton « Secouer le téléphone » apparaît.
+- La secousse est active par défaut sur téléphone ; sur iPhone, l’autorisation est demandée au premier tap.
 - Mêmes réglages que la carte à gratter. En démo, il en sort un poussin.
 
 ### Prénom

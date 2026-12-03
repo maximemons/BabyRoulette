@@ -1,5 +1,5 @@
 /* Baby Roulette : œuf surprise à faire éclore (révélation du sexe)
-   On tapote l’œuf (ou on secoue le téléphone) : il se fissure peu à peu, puis s’ouvre sur la réponse.
+   On tapote l’œuf ou on secoue le téléphone (actif par défaut ; sur iPhone, l’autorisation est demandée au premier tap) : il se fissure peu à peu, puis s’ouvre sur la réponse.
    Données du lien : { k: "egg", g, t, b, f, s } (voir reveal.js) */
 
 import { t } from "./i18n.js";
@@ -50,21 +50,20 @@ export function mount(root, { params }) {
   const g = genderSetup(cfg, "egg.title");
   document.title = g.title;
 
-  let taps = 0, hatched = false, alive = true, lastShake = 0, motionOn = false;
+  let taps = 0, hatched = false, alive = true, lastShake = 0, motionOn = false, asked = false;
 
   const prize = h("span", { class: "egg-prize", "aria-hidden": "true" }, g.demo ? "🐣" : g.answer);
   const glow = h("span", { class: `egg-glow egg-glow--${g.demo ? "demo" : g.male ? "boy" : "girl"}`, "aria-hidden": "true" });
   const egg = h("button", { class: "egg", type: "button", "aria-label": t("egg.aria"), onclick: tap },
     glow, prize, svg(SHELL, "egg-shell")
   );
-  const status = h("p", { class: "egg-status", "aria-live": "polite" }, t("egg.tap"));
+  const touch = matchMedia("(pointer: coarse)").matches && typeof DeviceMotionEvent !== "undefined";
+  // iPhone : l’accès aux secousses doit être demandé pendant un geste, donc au premier tap
+  const needsPermission = touch && typeof DeviceMotionEvent.requestPermission === "function";
+  const firstHint = touch ? t("egg.tapShake") : t("egg.tap");
+  const status = h("p", { class: "egg-status", "aria-live": "polite" }, firstHint);
   const result = h("p", { class: "slot-result", "aria-live": "polite" });
 
-  const touch = matchMedia("(pointer: coarse)").matches;
-  const needsPermission = touch && typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function";
-  const shakeBtn = needsPermission
-    ? h("button", { class: "link-btn", type: "button", onclick: askMotion }, t("egg.shake"))
-    : null;
 
   root.append(
     h("section", { class: "game game--egg" },
@@ -72,7 +71,6 @@ export function mount(root, { params }) {
       h("h1", { class: "game-title" }, g.title),
       h("div", { class: "egg-stage" }, egg),
       status,
-      shakeBtn,
       result,
       g.demo ? demoBanner(creator) : madeWith()
     )
@@ -83,13 +81,20 @@ export function mount(root, { params }) {
     creator();
   }
 
-  // Android et la plupart des navigateurs : la secousse marche sans rien demander
-  if (touch && !needsPermission && typeof DeviceMotionEvent !== "undefined") listenMotion();
+  // Secousse active par défaut sur téléphone. Sans API d’autorisation (Android), on écoute tout de suite ;
+  // avec (Chrome récent, iPhone), on tente dès l’ouverture, et si le navigateur exige un geste, au premier tap.
+  if (touch && !needsPermission) listenMotion();
+  if (needsPermission) {
+    DeviceMotionEvent.requestPermission()
+      .then(state => { if (state === "granted") listenMotion(); })
+      .catch(() => {});
+  }
 
   /* -------------------------------------------- Tapes et secousses */
 
   function tap() {
     if (hatched) return;
+    if (needsPermission && !motionOn && !asked) askMotion();
     taps++;
     if (navigator.vibrate) navigator.vibrate(12);
 
@@ -99,7 +104,7 @@ export function mount(root, { params }) {
 
     const stage = STAGES.filter(s => taps >= s).length;
     egg.dataset.stage = String(stage);
-    status.textContent = stage >= 4 ? t("egg.step3") : stage >= 2 ? t("egg.step2") : stage >= 1 ? t("egg.step1") : t("egg.tap");
+    status.textContent = stage >= 4 ? t("egg.step3") : stage >= 2 ? t("egg.step2") : stage >= 1 ? t("egg.step1") : firstHint;
 
     if (taps >= TAPS) hatch();
   }
@@ -122,11 +127,9 @@ export function mount(root, { params }) {
   }
 
   async function askMotion() {
+    asked = true;
     try {
-      if (await DeviceMotionEvent.requestPermission() === "granted") {
-        listenMotion();
-        shakeBtn.hidden = true;
-      }
+      if (await DeviceMotionEvent.requestPermission() === "granted") listenMotion();
     } catch { /* refusé : on garde les tapes */ }
   }
 
@@ -136,7 +139,6 @@ export function mount(root, { params }) {
     hatched = true;
     egg.disabled = true;
     window.removeEventListener("devicemotion", onMotion);
-    if (shakeBtn) shakeBtn.hidden = true;
     egg.dataset.stage = "4";
     await wait(350);
     if (!alive) return;

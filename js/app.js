@@ -117,7 +117,7 @@ function mountHome(root) {
   ];
 
   root.append(
-    h("section", { class: "hero" },
+    h("section", { class: "hero", translate: "no" },
       h("div", { class: "hero-blocks", "aria-hidden": "true" },
         blocks.map((b, i) => h("span", { class: `toy-block toy-block--${b.color}`, style: { "--i": i } }, b.letter))
       ),
