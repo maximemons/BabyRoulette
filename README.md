@@ -6,14 +6,33 @@ Site : [www.baby-roulette.com](https://www.baby-roulette.com)
 
 ## Les jeux
 
-### Bandit manchot (révélation du sexe)
+L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, Prénom, Tournoi) dont le choix est mémorisé.
+
+### Sexe
+
+#### Bandit manchot
 
 - Une machine à sous à trois rouleaux et un levier.
 - Le créateur choisit le sexe, deux symboles (♂️ / ♀️ par défaut, n’importe quel emoji), un titre, un message de réussite et un message d’échec.
 - Jamais de gain au premier essai, jamais trois fois le mauvais symbole, et la bonne combinaison tombe au plus tard au 6ᵉ essai.
 - En démo, la machine ne donne jamais la réponse.
 
-### Motus (révélation du prénom)
+#### Carte à gratter
+
+- On gratte la carte du bout du doigt (ou à la souris) ; au-delà de 55 % grattés, elle se dévoile d’elle-même.
+- Un lien « Tout gratter d’un coup » sert d’alternative (clavier, lecteur d’écran).
+- Le créateur choisit le sexe, les deux symboles, un titre et un message de réussite.
+- En démo, la carte montre un symbole de chaque et un point d’interrogation.
+
+#### Œuf surprise
+
+- On tapote l’œuf (ou on secoue le téléphone) : il se fissure à chaque palier, puis éclôt au 10ᵉ coup sur le symbole du bon sexe.
+- Sur iPhone, la secousse demande une autorisation : un bouton « Secouer le téléphone » apparaît.
+- Mêmes réglages que la carte à gratter. En démo, il en sort un poussin.
+
+### Prénom
+
+#### Motus
 
 - Six essais pour deviner le prénom ; la première lettre est donnée.
 - Accents ignorés (Élodie = ELODIE). Tirets, espaces et apostrophes sont affichés d’office.
@@ -21,11 +40,26 @@ Site : [www.baby-roulette.com](https://www.baby-roulette.com)
 - Clavier à l’écran AZERTY ou QWERTY (choix mémorisé) et clavier physique.
 - Après un échec, le créateur peut choisir de révéler le prénom quand même.
 
-### Tournoi de prénoms
+#### Mots mêlés
+
+- Le prénom est caché dans une grille (8×8 à 12×12) au milieu d’autres mots du thème bébé (biberon, doudou…), modifiables à la création.
+- On glisse le doigt sur les lettres, ou on touche la première puis la dernière. Directions : → ↓ ↘ ↗, lues dans les deux sens.
+- Un bouton « Un indice ? » donne la première lettre.
+- La grille est tirée à partir d’une graine enregistrée dans le lien : tous les joueurs ont la même.
+
+### Tournoi
+
+#### Tournoi de prénoms
 
 - Duels entre prénoms jusqu’au choix final ; avec un nombre impair, un prénom passe directement au tour suivant.
 - Chaque tournoi terminé ajoute un vote au prénom gagnant.
 - Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats (podium, classement, actualisation toutes les 30 s).
+
+#### Pronostics
+
+- Chacun parie sur le sexe, la date de naissance (par rapport au terme), le poids, la taille et les cheveux. Le créateur choisit les questions.
+- Une seule participation par appareil ; après avoir voté, on voit la répartition des paris.
+- Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats et saisir les vraies réponses après la naissance. Chaque joueur voit alors son score.
 
 ## Langues
 
@@ -42,7 +76,11 @@ Toute la configuration d’un jeu tient dans le lien : aucun compte, aucune base
 |---|---|---|
 | Bandit manchot | `#/gender-reveal` | `k: "slot"`, `g` (1 garçon, 2 fille), `t` titre, `b` / `f` symboles, `s` réussite, `x` échec |
 | Motus | `#/name-reveal` | `k: "wordle"`, `n` prénom, `t`, `s`, `x`, `a` révélation après échec |
+| Carte à gratter | `#/scratch-reveal` | `k: "scratch"`, `g`, `t`, `b` / `f`, `s` |
+| Œuf surprise | `#/egg-reveal` | `k: "egg"`, `g`, `t`, `b` / `f`, `s` |
+| Mots mêlés | `#/word-search` | `k: "words"`, `n` prénom, `t`, `s`, `w` autres mots, `z` graine de la grille |
 | Tournoi | `#/name-tournament` | `k: "tour"`, `t`, `n` liste des prénoms, `u` identifiant des votes ; `&result=1` pour les résultats |
+| Pronostics | `#/baby-pool` | `k: "pool"`, `t`, `q` questions, `d` date du terme (AAAA-MM-JJ), `u` identifiant ; `&result=1&a=<code>` pour le lien du créateur |
 
 Sans paramètre, chaque jeu s’ouvre en démo. `?create=1` ouvre directement le formulaire de création.
 
@@ -52,8 +90,12 @@ Les vues des pages et les votes du tournoi passent par [countapi.mileshilliard.c
 
 ```
 babyrouletteviews                  vues au total
-babyrouletteviews<page>            vues par page (index, genderreveal, wordle, nametournament, about)
+babyrouletteviews<page>            vues par page (index, genderreveal, scratchreveal, eggreveal,
+                                   wordle, wordsearch, nametournament, babypool, about)
 <identifiant du tournoi><prénom>   votes d’un prénom
+<identifiant><question><tranche>   pronostics d’une tranche (ex. …weight2)
+<identifiant>real<question>        vraie réponse : numéro de la tranche + 1 (0 = pas encore)
+<identifiant>admin                 code du lien du créateur des pronostics
 ```
 
 Les statistiques sont visibles sur `#/about`.

@@ -6,6 +6,10 @@ import { addView, getViews } from "./counter.js";
 import * as slot from "./slot.js";
 import * as wordle from "./wordle.js";
 import * as tournament from "./tournament.js";
+import * as scratch from "./scratch.js";
+import * as egg from "./egg.js";
+import * as words from "./words.js";
+import * as pool from "./pool.js";
 
 /* =========================================================
    Routes
@@ -16,15 +20,31 @@ const ROUTES = {
   "gender-reveal": { name: "slot", page: "genderreveal", mount: slot.mount },
   "name-reveal": { name: "wordle", page: "wordle", mount: wordle.mount },
   "name-tournament": { name: "tournament", page: "nametournament", mount: tournament.mount },
+  "scratch-reveal": { name: "scratch", page: "scratchreveal", mount: scratch.mount },
+  "egg-reveal": { name: "egg", page: "eggreveal", mount: egg.mount },
+  "word-search": { name: "words", page: "wordsearch", mount: words.mount },
+  "baby-pool": { name: "pool", page: "babypool", mount: pool.mount },
   "about": { name: "about", page: "about", mount: mountAbout }
 };
 const NOT_FOUND = { name: "notfound", page: null, mount: mountNotFound };
 
-const GAMES = [
-  { route: "gender-reveal", key: "slot", color: "pink", art: artSlot },
-  { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
-  { route: "name-tournament", key: "tour", color: "butter", art: artTournament }
+// Jeux de l’accueil, rangés par catégorie : sexe, prénom, tournoi (jeux où toute la famille vote)
+const CATEGORIES = [
+  { id: "gender", games: [
+    { route: "gender-reveal", key: "slot", color: "pink", art: artSlot },
+    { route: "scratch-reveal", key: "scratch", color: "blue", art: artScratch },
+    { route: "egg-reveal", key: "egg", color: "butter", art: artEgg }
+  ] },
+  { id: "name", games: [
+    { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
+    { route: "word-search", key: "words", color: "mint", art: artWords }
+  ] },
+  { id: "tour", games: [
+    { route: "name-tournament", key: "tour", color: "butter", art: artTournament },
+    { route: "baby-pool", key: "pool", color: "pink", art: artPool }
+  ] }
 ];
+const CAT_KEY = "br-home-cat";
 
 const view = document.getElementById("view");
 const backBtn = document.getElementById("btn-back");
@@ -70,6 +90,7 @@ function translateShell() {
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   backBtn.setAttribute("aria-label", t("back"));
   document.getElementById("lang-label").textContent = t("language");
+  document.querySelector('meta[name="description"]')?.setAttribute("content", `Baby Roulette : ${t("tagline")}`);
 }
 
 function initLang() {
@@ -104,22 +125,7 @@ function mountHome(root) {
       h("p", { class: "hero-lead" }, t("tagline"))
     ),
 
-    h("section", { class: "home-section", "aria-labelledby": "games-title" },
-      h("h2", { class: "section-title", id: "games-title" }, t("gamesTitle")),
-      h("ul", { class: "game-list" },
-        GAMES.map(g => h("li", { class: `game-card game-card--${g.color}` },
-          h("a", { class: "game-card-art", href: `#/${g.route}`, tabindex: "-1", "aria-hidden": "true" }, g.art()),
-          h("div", { class: "game-card-body" },
-            h("h3", null, h("a", { href: `#/${g.route}` }, t(`${g.key}.name`))),
-            h("p", null, t(`${g.key}.desc`)),
-            h("div", { class: "game-card-actions" },
-              h("a", { class: "btn btn-primary", href: `#/${g.route}` }, t("tryIt")),
-              h("a", { class: "btn btn-ghost", href: `#/${g.route}?create=1` }, t("createYours"))
-            )
-          )
-        ))
-      )
-    ),
+    gamesSection(),
 
     h("section", { class: "home-section", "aria-labelledby": "how-title" },
       h("h2", { class: "section-title", id: "how-title" }, t("howTitle")),
@@ -127,6 +133,59 @@ function mountHome(root) {
         ["step1", "step2", "step3"].map(k => h("li", null, h("p", null, t(k))))
       )
     )
+  );
+}
+
+function gameCard(g) {
+  return h("li", { class: `game-card game-card--${g.color}` },
+    h("a", { class: "game-card-art", href: `#/${g.route}`, tabindex: "-1", "aria-hidden": "true" }, g.art()),
+    h("div", { class: "game-card-body" },
+      h("h3", null, h("a", { href: `#/${g.route}` }, t(`${g.key}.name`))),
+      h("p", null, t(`${g.key}.desc`)),
+      h("div", { class: "game-card-actions" },
+        h("a", { class: "btn btn-primary", href: `#/${g.route}` }, t("tryIt")),
+        h("a", { class: "btn btn-ghost", href: `#/${g.route}?create=1` }, t("createYours"))
+      )
+    )
+  );
+}
+
+// Liste des jeux avec des filtres : Tous, Sexe, Prénom, Tournoi (choix mémorisé)
+function gamesSection() {
+  let current = "all";
+  try {
+    const saved = localStorage.getItem(CAT_KEY);
+    if (saved === "all" || CATEGORIES.some(c => c.id === saved)) current = saved;
+  } catch {}
+
+  const groups = CATEGORIES.map(c => h("section", { class: "game-group", "data-cat": c.id, "aria-labelledby": `cat-${c.id}` },
+    h("div", { class: "game-group-head" },
+      h("h3", { class: `game-group-title game-group-title--${c.id}`, id: `cat-${c.id}` }, t(`cat.${c.id}`)),
+      h("p", null, t(`cat.${c.id}Lead`))
+    ),
+    h("ul", { class: "game-list" }, c.games.map(gameCard))
+  ));
+
+  const chips = ["all", ...CATEGORIES.map(c => c.id)].map(id => {
+    const count = id === "all" ? CATEGORIES.reduce((n, c) => n + c.games.length, 0) : CATEGORIES.find(c => c.id === id).games.length;
+    return h("button", {
+      class: `filter-chip filter-chip--${id}`, type: "button", "data-cat": id,
+      onclick: () => select(id)
+    }, t(`cat.${id}`), h("span", { class: "filter-count" }, String(count)));
+  });
+
+  function select(id) {
+    current = id;
+    try { localStorage.setItem(CAT_KEY, id); } catch {}
+    chips.forEach(c => c.setAttribute("aria-pressed", String(c.dataset.cat === id)));
+    groups.forEach(g => { g.hidden = id !== "all" && g.dataset.cat !== id; });
+  }
+  select(current);
+
+  return h("section", { class: "home-section", "aria-labelledby": "games-title" },
+    h("h2", { class: "section-title", id: "games-title" }, t("gamesTitle")),
+    h("div", { class: "filters", role: "group", "aria-label": t("cat.filter") }, chips),
+    groups
   );
 }
 
@@ -148,6 +207,30 @@ function artTournament() {
   );
 }
 
+function artScratch() {
+  return h("div", { class: "art art-scratch" },
+    h("span", null, "♀"), h("span", { class: "is-coated" }, "✨"), h("span", { class: "is-coated is-half" }, "")
+  );
+}
+
+function artEgg() {
+  return h("div", { class: "art art-egg" }, h("i", null), h("b", null));
+}
+
+function artWords() {
+  const rows = ["BXLE", "OAMU", "KLBR", "SAEY"];
+  const hit = [0, 5, 10, 15];              // B A B Y en diagonale
+  return h("div", { class: "art art-words" },
+    [...rows.join("")].map((l, i) => h("span", { class: hit.includes(i) ? "ok" : "" }, l))
+  );
+}
+
+function artPool() {
+  return h("div", { class: "art art-pool" },
+    [35, 70, 100, 55, 25].map((v, i) => h("span", { style: { "--v": `${v}%`, "--i": i } }))
+  );
+}
+
 /* =========================================================
    À propos (statistiques de visite)
    ========================================================= */
@@ -158,7 +241,11 @@ function mountAbout(root) {
     ["index", t("statsHome")],
     ["genderreveal", t("slot.name")],
     ["wordle", t("wordle.name")],
+    ["scratchreveal", t("scratch.name")],
+    ["eggreveal", t("egg.name")],
+    ["wordsearch", t("words.name")],
     ["nametournament", t("tour.name")],
+    ["babypool", t("pool.name")],
     ["about", t("about")]
   ];
   document.title = `${t("about")} · Baby Roulette`;
