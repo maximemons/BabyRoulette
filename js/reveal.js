@@ -1,4 +1,4 @@
-/* Baby Roulette : morceaux communs aux jeux de révélation du sexe
+/* Baby Roulette : morceaux communs aux jeux de révélation du genre
    (bandit manchot, carte à gratter, œuf, Memory, bonneteau, roulette)
    Données du lien : { k: <jeu>, g: 1 garçon | 2 fille (ou un tableau : jumeaux, triplés…), t: titre,
                        b: symbole garçon, f: symbole fille, s: message de réussite,
@@ -135,7 +135,7 @@ function palettePicker(name) {
   return { el, get value() { return value; } };
 }
 
-// Formulaire : titre, nombre de bébés, sexe de chacun, symboles, couleurs, messages
+// Formulaire : titre, nombre de bébés, genre de chacun, symboles, couleurs, messages
 export function openGenderCreator({ route, kind, nameKey, titleKey, withFail }) {
   let genders = [1];
 

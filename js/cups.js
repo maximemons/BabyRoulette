@@ -1,6 +1,6 @@
-/* Baby Roulette : bonneteau (révélation du sexe)
+/* Baby Roulette : bonneteau (révélation du genre)
    Bébé se cache sous l’un des trois gobelets, les gobelets sont mélangés, et il faut le retrouver.
-   Bébé trouvé : il se transforme en symbole du bon sexe. Comme le bandit manchot, le jeu est arrangé :
+   Bébé trouvé : il se transforme en symbole du bon genre. Comme le bandit manchot, le jeu est arrangé :
    jamais trouvé au premier essai, toujours trouvé au plus tard au 3ᵉ. En démo, bébé reste un mystère.
    Données du lien : { k: "cups", g, t, b, f, s, x: message d’échec, y, p } (voir reveal.js) */
 
@@ -160,7 +160,7 @@ function play(host, g, baby, onDone) {
       result.textContent = t("cups.demoText");
       return;
     }
-    // Bébé se transforme en symbole du bon sexe
+    // Bébé se transforme en symbole du bon genre
     ball.classList.add("is-found");
     await wait(450);
     if (!alive) return;

@@ -1,4 +1,4 @@
-/* Baby Roulette : œuf surprise à faire éclore (révélation du sexe)
+/* Baby Roulette : œuf surprise à faire éclore (révélation du genre)
    On tapote l’œuf ou on secoue le téléphone (actif par défaut ; sur iPhone, l’autorisation est demandée au premier tap) : il se fissure peu à peu, puis s’ouvre sur la réponse.
    Données du lien : { k: "egg", g, t, b, f, s, y, p } (voir reveal.js) */
 

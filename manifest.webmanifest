@@ -1,7 +1,7 @@
 {
   "name": "Baby Roulette",
   "short_name": "Baby Roulette",
-  "description": "Des petits jeux à partager pour révéler le sexe ou le prénom de bébé.",
+  "description": "Des petits jeux à partager pour révéler le genre ou le prénom de bébé.",
   "lang": "fr",
   "start_url": "./#/",
   "scope": "./",

@@ -1,6 +1,6 @@
-/* Baby Roulette : la roue (révélation du sexe ou du prénom)
+/* Baby Roulette : la roue (révélation du genre ou du prénom)
    On lance la roue ; elle ralentit, semble s’arrêter juste à côté… puis bascule sur la bonne case.
-   - Sexe : { k: "wheel", g, t, b, f, s, y, p } (voir reveal.js). Cases garçon et fille en alternance.
+   - Genre : { k: "wheel", g, t, b, f, s, y, p } (voir reveal.js). Cases garçon et fille en alternance.
    - Prénom : { k: "wheelname", n: prénom (ou tableau), w: [autres prénoms de la roue], t, s, y }.
    Les prénoms sont écrits dans le SVG avec textContent, jamais en HTML. */
 
@@ -153,7 +153,7 @@ function wheel(host, { slices, target, onStop, spinLabel }) {
 }
 
 /* =========================================================
-   Roue du sexe
+   Roue du genre
    ========================================================= */
 
 export function mountGenderWheel(root, { params }) {

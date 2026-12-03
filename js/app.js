@@ -42,7 +42,7 @@ const ROUTES = {
 };
 const NOT_FOUND = { name: "notfound", page: null, mount: mountNotFound };
 
-// Jeux de l’accueil, rangés par catégorie : sexe, prénom, tournoi (jeux où toute la famille vote)
+// Jeux de l’accueil, rangés par catégorie : genre, prénom, tournoi (jeux où toute la famille vote)
 const CATEGORIES = [
   { id: "gender", games: [
     { route: "wheel-reveal", key: "wheel", color: "blue", art: artWheel },
@@ -180,7 +180,7 @@ function gameCard(g) {
   );
 }
 
-// Liste des jeux avec des filtres : Tous, Sexe, Prénom, Tournoi (choix mémorisé)
+// Liste des jeux avec des filtres : Tous, Genre, Prénom, Tournoi (choix mémorisé)
 function gamesSection() {
   let current = "all";
   try {

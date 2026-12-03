@@ -1,19 +1,19 @@
 # Baby Roulette
 
-Des petits jeux à partager pour révéler le sexe ou le prénom de bébé à ses proches. On personnalise un jeu, on envoie le lien, la famille joue sur son téléphone.
+Des petits jeux à partager pour révéler le genre ou le prénom de bébé à ses proches. On personnalise un jeu, on envoie le lien, la famille joue sur son téléphone.
 
 Site : [www.baby-roulette.com](https://www.baby-roulette.com)
 
 ## Les jeux
 
-L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, Prénom, Tournoi) dont le choix est mémorisé.
+L’accueil range les jeux en trois catégories, avec des filtres (Tous, Genre, Prénom, Tournoi) dont le choix est mémorisé.
 
-### Sexe
+### Genre
 
 #### Bandit manchot
 
 - Une machine à sous à trois rouleaux et un levier.
-- Le créateur choisit le sexe, deux symboles (♂️ / ♀️ par défaut, n’importe quel emoji), un titre, un message de réussite et un message d’échec.
+- Le créateur choisit le genre, deux symboles (♂️ / ♀️ par défaut, n’importe quel emoji), un titre, un message de réussite et un message d’échec.
 - Jamais de gain au premier essai, jamais trois fois le mauvais symbole, et la bonne combinaison tombe au plus tard au 6ᵉ essai.
 - En démo, la machine ne donne jamais la réponse.
 
@@ -21,26 +21,26 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 
 - On gratte la carte du bout du doigt (ou à la souris) ; au-delà de 55 % grattés, elle se dévoile d’elle-même.
 - Un lien « Tout gratter d’un coup » sert d’alternative (clavier, lecteur d’écran).
-- Le créateur choisit le sexe, les deux symboles, un titre et un message de réussite.
+- Le créateur choisit le genre, les deux symboles, un titre et un message de réussite.
 - En démo, la carte montre un symbole de chaque et un point d’interrogation.
 
 #### Œuf surprise
 
-- On tapote l’œuf (ou on secoue le téléphone) : il se fissure à chaque palier, puis éclôt au 10ᵉ coup sur le symbole du bon sexe.
+- On tapote l’œuf (ou on secoue le téléphone) : il se fissure à chaque palier, puis éclôt au 10ᵉ coup sur le symbole du bon genre.
 - La secousse est active par défaut sur téléphone ; sur iPhone, l’autorisation est demandée au premier tap.
 - Mêmes réglages que la carte à gratter. En démo, il en sort un poussin.
 
 #### Memory
 
 - Douze cartes (six paires d’images de bébé) à retourner deux par deux.
-- Quand toutes les paires sont trouvées, les cartes se retournent une à une sur le symbole du bon sexe.
+- Quand toutes les paires sont trouvées, les cartes se retournent une à une sur le symbole du bon genre.
 - Un lien « Tout retourner d’un coup » sert d’alternative (clavier, lecteur d’écran, impatients).
 - Mêmes réglages que la carte à gratter. En démo, les cartes finales mélangent les deux symboles et un point d’interrogation.
 
 #### Bonneteau
 
 - Bébé 👶 se cache sous l’un des trois gobelets ; on les mélange (de plus en plus vite à chaque essai), puis on choisit.
-- Bébé trouvé : il se transforme en symbole du bon sexe. Jamais trouvé au premier essai, toujours trouvé au plus tard au 3ᵉ.
+- Bébé trouvé : il se transforme en symbole du bon genre. Jamais trouvé au premier essai, toujours trouvé au plus tard au 3ᵉ.
 - Mêmes réglages que le bandit manchot (dont le message d’échec). En démo, bébé reste un mystère.
 
 #### La roue
@@ -48,9 +48,9 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 - Une roue aux cases garçon / fille en alternance. Elle ralentit, s’arrête presque sur la case voisine… puis bascule sur la bonne (parfois en revenant en arrière).
 - Mêmes réglages que la carte à gratter. En démo, elle s’arrête sur un point d’interrogation.
 
-### Réglages communs aux jeux du sexe
+### Réglages communs aux jeux du genre
 
-- **Plusieurs bébés** : jumeaux, triplés… jusqu’à sextuplés, avec le sexe de chacun (voir plus bas).
+- **Plusieurs bébés** : jumeaux, triplés… jusqu’à sextuplés, avec le genre de chacun (voir plus bas).
 - **Couleurs** : bleu et rose (par défaut), sauge et terracotta, moutarde et lavande, menthe et pêche. La palette colore les confettis, la lueur de l’œuf, le Memory, la roue et le message de réussite.
 
 ### Prénom
@@ -101,7 +101,7 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 
 #### Pronostics
 
-- Chacun parie sur le sexe, la date de naissance (par rapport au terme), le poids, la taille et les cheveux. Le créateur choisit les questions.
+- Chacun parie sur le genre, la date de naissance (par rapport au terme), le poids, la taille et les cheveux. Le créateur choisit les questions.
 - Une seule participation par appareil ; après avoir voté, on voit la répartition des paris.
 - Jumeaux, triplés… : la date est commune, les autres questions sont posées pour chaque bébé.
 - Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats et saisir les vraies réponses après la naissance. Chaque joueur voit alors son score.
@@ -115,7 +115,7 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 
 Tous les jeux proposent le nombre de bébés (de 1 à 6) à la création.
 
-- Jeux du sexe : le sexe de chaque bébé ; jeux du prénom : un prénom par bébé ; tournoi : une liste par bébé ; pronostics : les questions par bébé.
+- Jeux du genre : le genre de chaque bébé ; jeux du prénom : un prénom par bébé ; tournoi : une liste par bébé ; pronostics : les questions par bébé.
 - Le jeu se joue en manches. À la fin d’une manche, le **message entre deux bébés** choisi par le créateur s’affiche (« Attends… ce n’est pas fini ! 👀 » par défaut), puis **le jeu du bébé suivant apparaît** en dessous.
 - Chaque manche annonce son bébé (« C’est une fille 🎉 », « Trop hâte de rencontrer Louise »). À la fin, un récapitulatif reprend tous les bébés avec le message de réussite du créateur.
 - Dans le lien, une valeur seule pour un bébé (les liens d’un seul bébé ne changent pas) et un tableau sinon : `g: [1, 2]`, `n: ["Louise", "Paul"]`, et `y` pour le message entre deux bébés.
@@ -161,7 +161,7 @@ Toute la configuration d’un jeu tient dans le lien : aucun compte, aucune base
 | Anagramme | `#/anagram-reveal` | `k: "anagram"`, `n`, `t`, `s` |
 | Roue des prénoms | `#/wheel-name` | `k: "wheelname"`, `n`, `w` autres prénoms de la roue, `t`, `s` |
 
-Champs communs : `g` et `n` peuvent être des tableaux (plusieurs bébés), `y` message entre deux bébés, `p` palette des jeux du sexe (`sage`, `sun`, `sea` ; absente = bleu et rose). Le tournoi accepte `n` en liste de listes (une par bébé) et `&tv=1` sur le lien des résultats.
+Champs communs : `g` et `n` peuvent être des tableaux (plusieurs bébés), `y` message entre deux bébés, `p` palette des jeux du genre (`sage`, `sun`, `sea` ; absente = bleu et rose). Le tournoi accepte `n` en liste de listes (une par bébé) et `&tv=1` sur le lien des résultats.
 
 Sans paramètre, chaque jeu s’ouvre en démo. `?create=1` ouvre directement le formulaire de création.
 
@@ -209,7 +209,7 @@ js/effects.js         confettis et petit nuage
 js/slot.js            bandit manchot
 js/wordle.js          Motus
 js/tournament.js      tournoi de prénoms
-js/reveal.js          réglages communs aux révélations du sexe
+js/reveal.js          réglages communs aux révélations du genre
 js/scratch.js         carte à gratter
 js/egg.js             œuf surprise
 js/memory.js          Memory
@@ -217,7 +217,7 @@ js/words.js           mots mêlés
 js/blur.js            prénom flou
 js/pool.js            pronostics
 js/cups.js            bonneteau
-js/wheel.js           roue (sexe et prénom)
+js/wheel.js           roue (genre et prénom)
 js/anagram.js         anagramme
 js/multi.js           jumeaux, triplés… : manches, récapitulatif, champs de création
 js/played.js          « déjà joué sur cet appareil » (tournoi, pronostics)

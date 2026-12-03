@@ -1,4 +1,4 @@
-/* Baby Roulette : machine à sous de la révélation du sexe (ancien genderReveal.html)
+/* Baby Roulette : machine à sous de la révélation du genre (ancien genderReveal.html)
    Données du lien : { k: "slot", g: 1 garçon | 2 fille (ou tableau), t: titre, b: symbole garçon,
                        f: symbole fille, s: message de réussite, x: message d’échec, y, p } (voir reveal.js) */
 

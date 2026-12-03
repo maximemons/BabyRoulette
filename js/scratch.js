@@ -1,4 +1,4 @@
-/* Baby Roulette : carte à gratter (révélation du sexe)
+/* Baby Roulette : carte à gratter (révélation du genre)
    Données du lien : { k: "scratch", g, t, b, f, s, y, p } (voir reveal.js) */
 
 import { t } from "./i18n.js";

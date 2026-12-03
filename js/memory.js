@@ -1,6 +1,6 @@
-/* Baby Roulette : Memory (révélation du sexe)
+/* Baby Roulette : Memory (révélation du genre)
    On retourne les cartes deux par deux pour retrouver les paires. Une fois toutes les paires trouvées,
-   les cartes se retournent une à une sur le symbole du bon sexe.
+   les cartes se retournent une à une sur le symbole du bon genre.
    Données du lien : { k: "memory", g, t, b, f, s, y, p } (voir reveal.js) */
 
 import { t } from "./i18n.js";

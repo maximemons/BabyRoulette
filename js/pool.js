@@ -1,5 +1,5 @@
 /* Baby Roulette : pronostics de naissance
-   Chacun parie (sexe, date, poids, taille, cheveux) ; les réponses sont comptées par tranche
+   Chacun parie (genre, date, poids, taille, cheveux) ; les réponses sont comptées par tranche
    sur countapi, comme les votes du tournoi. Après la naissance, le créateur saisit les vraies
    réponses depuis son lien à lui, et tout le monde voit qui avait vu juste.
    Données du lien : { k: "pool", t: titre, q: [questions], d: terme "AAAA-MM-JJ", u: identifiant,
