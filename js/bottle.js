@@ -1,6 +1,6 @@
 /* Baby Roulette : le biberon (pendu tout doux, révélation du prénom)
    On propose des lettres pour deviner le prénom. Chaque lettre ratée remplit un peu le biberon ;
-   au 7ᵉ raté, il est plein et déborde : c’est perdu. La première lettre est donnée (partout où elle apparaît).
+   au 7ᵉ raté, il est plein (il fait des bulles) : c’est perdu. La première lettre est donnée (partout où elle apparaît).
    Accents ignorés, tirets, espaces et apostrophes affichés d’office. Clavier à l’écran et clavier physique.
    Données du lien : { k: "bottle", n: prénom (ou tableau : jumeaux…), t: titre, s: message de réussite,
                        x: message d’échec, a: révélation après échec (vide = aucune), y: message entre deux bébés } */
@@ -52,17 +52,14 @@ export function mount(root, { params }) {
 
 export function bottleSvg(id) {
   const body = "M32 120C32 106 42 96 56 96H104C118 96 128 106 128 120V262C128 276 118 286 104 286H56C42 286 32 276 32 262Z";
-  const teat = "M50 74C50 62 62 58 65 47C68 35 66 24 80 14C94 24 92 35 95 47C98 58 110 62 110 74Z";
+  const teat = "M46 74C46 60 60 58 63 48C65 40 68 30 80 30C92 30 95 40 97 48C100 58 114 60 114 74Z";
   const wave = "M-40 0Q-30 -7 -20 0T0 0T20 0T40 0T60 0T80 0T100 0T120 0T140 0T160 0T180 0T200 0V200H-40Z";
   return `
 <svg viewBox="0 0 160 310" class="bottle-svg">
   <defs>
     <clipPath id="bb-${id}"><path d="${body}"/></clipPath>
-    <clipPath id="bt-${id}"><path d="${teat}"/></clipPath>
   </defs>
-  <ellipse class="bottle-puddle" cx="80" cy="298" rx="70" ry="8"/>
   <path class="bottle-teat" d="${teat}"/>
-  <g clip-path="url(#bt-${id})"><rect class="bottle-teat-milk" x="40" y="10" width="80" height="70"/></g>
   <path class="bottle-teat-line" d="${teat}"/>
   <rect class="bottle-collar" x="38" y="70" width="84" height="28" rx="9"/>
   <path class="bottle-collar-line" d="M48 84H112"/>
@@ -93,10 +90,14 @@ export function bottleSvg(id) {
     <ellipse class="bottle-mouth bottle-mouth--oh" cx="80" cy="195" rx="5" ry="6"/>
     <path class="bottle-sweat" d="M118 150C114 156 114 161 118 162C122 161 122 156 118 150Z"/>
   </g>
-  <g class="bottle-drops">
-    <path d="M80 8C76 14 76 19 80 20C84 19 84 14 80 8Z"/>
-    <path d="M80 8C76 14 76 19 80 20C84 19 84 14 80 8Z"/>
-    <path d="M80 8C76 14 76 19 80 20C84 19 84 14 80 8Z"/>
+  <g class="bottle-bubbles">
+    <g style="--k:0"><circle cx="30" cy="250" r="9"/><path d="M25.9 249.1A4.5 4.5 0 0 1 29.6 245.5"/></g>
+    <g style="--k:1"><circle cx="132" cy="230" r="7"/><path d="M128.8 229.3A3.5 3.5 0 0 1 131.7 226.5"/></g>
+    <g style="--k:2"><circle cx="24" cy="180" r="6"/><path d="M21.3 179.4A3.0 3.0 0 0 1 23.7 177.0"/></g>
+    <g style="--k:3"><circle cx="138" cy="150" r="10"/><path d="M133.5 149.0A5.0 5.0 0 0 1 137.5 145.0"/></g>
+    <g style="--k:4"><circle cx="40" cy="120" r="7"/><path d="M36.9 119.3A3.5 3.5 0 0 1 39.6 116.5"/></g>
+    <g style="--k:5"><circle cx="124" cy="110" r="6"/><path d="M121.3 109.4A3.0 3.0 0 0 1 123.7 107.0"/></g>
+    <g style="--k:6"><circle cx="80" cy="286" r="8"/><path d="M76.4 285.2A4.0 4.0 0 0 1 79.6 282.0"/></g>
   </g>
 </svg>`;
 }

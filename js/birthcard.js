@@ -3,7 +3,12 @@
    apparaissent un à un. Tout tient dans le lien, sans serveur.
    Données du lien : { k: "card", n: prénom(s), d: date (AAAA-MM-JJ), h: heure (HH:MM), w: poids (g),
                        l: taille (cm), c: lieu, f: parents, m: phrase d’annonce, x: petit mot de la fin,
-                       e: emoji, p: palette } */
+                       e: emoji, p: palette }
+   Photos (facultatives) : hors du JSON, en paramètres à part pour ne pas les encoder deux fois :
+     &ph= photo du haut (à la place de l’emoji), &pv= photo du dos de la carte.
+   Ce sont les octets d’une image WebP ou JPEG en base64url, réduite et compressée dans le navigateur
+   à la création. Seules ces deux signatures sont acceptées à la lecture.
+   La carte sort de l’enveloppe côté dos, se retourne d’elle-même côté texte, puis se retourne à chaque clic. */
 
 import { t, lang, NAMES } from "./i18n.js";
 import {
@@ -24,6 +29,81 @@ const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !N
 const isTime = v => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const num = (v, min, max) => (Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max ? Number(v) : null);
 
+/* ---------------------------------------------------- Photos dans le lien */
+
+const PHOTO_TOP = { size: 240, square: true, budget: 9000 };
+const PHOTO_BACK = { size: 720, square: false, budget: 26000 };
+const MAX_PHOTO_CHARS = 60000;
+
+function bytesToB64url(bytes) {
+  let bin = "";
+  for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// base64url → adresse data: d’image, seulement pour du WebP ou du JPEG (signature vérifiée)
+function photoSrc(value) {
+  if (typeof value !== "string" || !value || value.length > MAX_PHOTO_CHARS || !/^[A-Za-z0-9_-]+$/.test(value)) return "";
+  let b64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  let head;
+  try { head = atob(b64.slice(0, 16)); } catch { return ""; }
+  const code = k => head.charCodeAt(k);
+  const isJpeg = code(0) === 0xFF && code(1) === 0xD8 && code(2) === 0xFF;
+  const isWebp = head.slice(0, 4) === "RIFF" && head.slice(8, 12) === "WEBP";
+  if (!isJpeg && !isWebp) return "";
+  return `data:image/${isJpeg ? "jpeg" : "webp"};base64,${b64}`;
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
+    img.src = url;
+  });
+}
+
+const toBlob = (canvas, type, quality) => new Promise(r => canvas.toBlob(r, type, quality));
+
+// Réduit et compresse la photo jusqu’à tenir dans le budget (en octets). WebP si le navigateur sait l’écrire, sinon JPEG.
+async function compressPhoto(file, { size, square, budget }) {
+  const img = await loadImage(file);
+  const w0 = img.naturalWidth, h0 = img.naturalHeight;
+  if (!w0 || !h0) throw new Error("image");
+  let best = null;
+  for (let target = size; target >= size * 0.45; target = Math.round(target * 0.82)) {
+    const canvas = document.createElement("canvas");
+    let sx = 0, sy = 0, sw = w0, sh = h0;
+    if (square) {
+      const side = Math.min(w0, h0);
+      sx = (w0 - side) / 2; sy = (h0 - side) / 2; sw = sh = side;
+    }
+    const scale = Math.min(1, target / Math.max(sw, sh));
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#FFFDF8";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.imageSmoothingQuality = "high";
+    c.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.78, 0.66, 0.55, 0.45, 0.36]) {
+      let blob = await toBlob(canvas, "image/webp", q);
+      if (!blob || blob.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg", q);
+      if (!blob) continue;
+      if (!best || blob.size < best.size) best = blob;
+      if (blob.size <= budget) {
+        const value = bytesToB64url(new Uint8Array(await blob.arrayBuffer()));
+        return { value, src: photoSrc(value) };
+      }
+    }
+  }
+  if (!best) throw new Error("image");
+  const value = bytesToB64url(new Uint8Array(await best.arrayBuffer()));
+  return { value, src: photoSrc(value) };
+}
+
 function readConfig(params) {
   const { data, legacy, broken } = readParams(params);
   if (data && data.k === KIND && str(data.n, 60)) {
@@ -39,7 +119,9 @@ function readConfig(params) {
       intro: str(data.m, 140),
       outro: str(data.x, 220),
       emoji: firstGrapheme(str(data.e, 16)) || "🐣",
-      palette: paletteOf(data.p)
+      palette: paletteOf(data.p),
+      photo: photoSrc(params.get("ph")),
+      back: photoSrc(params.get("pv"))
     };
   }
   if (data || legacy || broken) return { broken: true };
@@ -56,7 +138,7 @@ function demoConfig() {
   return {
     shared: false, name: list[Math.floor(Math.random() * list.length)], date: today(), time: "07:42",
     weight: 3350, length: 50, place: "", parents: t("bc.demoParents"), intro: "", outro: t("bc.demoOutro"),
-    emoji: "🐣", palette: "classic"
+    emoji: "🐣", palette: "classic", photo: "", back: ""
   };
 }
 
@@ -94,7 +176,8 @@ function envelope(stage, cfg, isAlive) {
   let opened = false;
   const env = h("button", { class: "bc-env", type: "button", "aria-label": t("bc.openAria"), onclick: open },
     h("span", { class: "bc-env-back", "aria-hidden": "true" }),
-    h("span", { class: "bc-env-card", "aria-hidden": "true" }, h("span", null, cfg.emoji)),
+    h("span", { class: "bc-env-card", "aria-hidden": "true" },
+      cfg.photo ? h("img", { class: "bc-env-photo", src: cfg.photo, alt: "" }) : h("span", null, cfg.emoji)),
     h("span", { class: "bc-env-pocket", "aria-hidden": "true" }),
     h("span", { class: "bc-env-flap", "aria-hidden": "true" }),
     h("span", { class: "bc-env-seal", "aria-hidden": "true" }, "♥")
@@ -159,11 +242,13 @@ function showCard(stage, cfg, replay) {
 
   const intro = cfg.intro || (cfg.parents ? `${cfg.parents} ${t("bc.introWith")}` : t("bc.introPh"));
 
-  const card = h("article", { class: "bc-card", "aria-label": `${t("bc.name")} : ${cfg.name}` },
+  const card = h("article", { class: "bc-card bc-face", "aria-label": `${t("bc.name")} : ${cfg.name}` },
     h("span", { class: "bc-corner bc-corner--tl", "aria-hidden": "true" }),
     h("span", { class: "bc-corner bc-corner--br", "aria-hidden": "true" }),
     h("span", { class: "bc-stars", "aria-hidden": "true" }, ["✦", "✧", "✦", "✧", "✦"].map((s, k) => h("i", { style: { "--k": k } }, s))),
-    h("span", { class: "bc-emoji bc-in", style: step(), "aria-hidden": "true" }, cfg.emoji),
+    cfg.photo
+      ? h("span", { class: "bc-photo bc-in", style: step() }, h("img", { src: cfg.photo, alt: t("bc.photoAlt") }))
+      : h("span", { class: "bc-emoji bc-in", style: step(), "aria-hidden": "true" }, cfg.emoji),
     h("p", { class: "bc-intro bc-in", style: step() }, intro),
     h("h1", { class: "bc-name", style: { "--i": i } },
       graphemes.map((g, k) => h("span", { class: g === " " ? "is-space" : "", style: { "--l": k, "--i": i }, "aria-hidden": "true" }, g === " " ? " " : g)),
@@ -180,17 +265,91 @@ function showCard(stage, cfg, replay) {
     cfg.outro ? h("p", { class: "bc-outro bc-in", style: step() }, cfg.outro) : null
   );
 
-  const again = h("button", { class: "link-btn ann-again", type: "button", onclick: replay },
+  // Dos de la carte : la photo, ou à défaut un joli dos aux couleurs de la palette
+  const back = h("div", { class: `bc-back bc-face${cfg.back ? " has-photo" : ""}` },
+    cfg.back
+      ? h("img", { class: "bc-back-photo", src: cfg.back, alt: t("bc.backAlt") })
+      : h("span", { class: "bc-back-deco", "aria-hidden": "true" },
+          h("span", { class: "bc-back-badge" }, cfg.photo ? h("img", { src: cfg.photo, alt: "" }) : cfg.emoji),
+          h("span", { class: "bc-back-heart" }, "♥"))
+  );
+
+  const inner = h("div", { class: "bc-flip-inner is-back" }, card, back);
+  const flip = h("div", { class: "bc-flip", title: t("bc.flip"), onclick: () => turn() }, inner);
+  const flipBtn = h("button", { class: "link-btn bc-flip-btn", type: "button", onclick: () => turn() },
+    h("span", { "aria-hidden": "true" }, "⟲"), h("span", null, t("bc.flip")));
+  const again = h("button", { class: "link-btn ann-again", type: "button", onclick: () => { alive = false; replay(); } },
     svg(ICONS.refresh), h("span", null, t("bc.again")));
+
+  let showingBack = true, revealed = false, alive = true;
+  function setSide(toBack) {
+    showingBack = toBack;
+    inner.classList.toggle("is-back", toBack);
+    card.inert = toBack; card.setAttribute("aria-hidden", String(toBack));
+    back.inert = !toBack; back.setAttribute("aria-hidden", String(!toBack));
+    if (!toBack && !revealed) {
+      revealed = true;
+      card.classList.add("is-in");
+      setTimeout(() => { if (alive) confetti({ colors: paletteColors(cfg.palette) }); }, reducedMotion() ? 0 : 500);
+    }
+  }
+  function turn() {
+    if (navigator.vibrate) navigator.vibrate(10);
+    setSide(!showingBack);
+  }
+
   stage.classList.remove("is-opening");
-  stage.replaceChildren(card, again);
-  requestAnimationFrame(() => card.classList.add("is-in"));
-  setTimeout(() => confetti({ colors: paletteColors(cfg.palette) }), reducedMotion() ? 0 : 700);
+  stage.replaceChildren(flip, h("div", { class: "bc-actions" }, flipBtn, again));
+  setSide(true);
+  requestAnimationFrame(() => flip.classList.add("is-in"));
+  // On laisse voir le dos, puis la carte se retourne d’elle-même côté texte (sauf si on l’a déjà fait au clic)
+  const hold = reducedMotion() ? 1200 : cfg.back ? 2600 : 1800;
+  setTimeout(() => { if (alive && document.body.contains(flip) && !revealed) setSide(false); }, hold);
 }
 
 /* =========================================================
    Création
    ========================================================= */
+
+// Choix d’une photo : aperçu, retrait, compression au fil de l’eau
+function photoPicker(opts, shape) {
+  let value = "", busy = null, token = 0;
+  const file = h("input", { type: "file", accept: "image/*", class: "sr-only", tabindex: "-1", onchange: onFile });
+  const preview = h("span", { class: `bc-pick-preview bc-pick-preview--${shape}`, "aria-hidden": "true" }, "📷");
+  const pick = button(t("bc.photoPick"), { variant: "ghost", onclick: () => file.click() });
+  const remove = h("button", { class: "link-btn", type: "button", hidden: true, onclick: clear }, t("bc.photoRemove"));
+  const status = h("p", { class: "field-hint", role: "status" });
+  const el = h("div", { class: "bc-pick" }, preview, h("div", { class: "bc-pick-side" }, h("div", { class: "bc-pick-btns" }, pick, remove), status), file);
+
+  async function onFile() {
+    const f = file.files && file.files[0];
+    file.value = "";
+    if (!f) return;
+    const mine = ++token;
+    status.classList.remove("is-warning");
+    status.textContent = t("bc.photoWorking");
+    busy = compressPhoto(f, opts).then(res => {
+      if (mine !== token) return;
+      value = res.value;
+      preview.replaceChildren(h("img", { src: res.src, alt: "" }));
+      remove.hidden = false;
+      status.textContent = t("bc.photoOk").replace("{n}", Math.max(1, Math.round(value.length / 1024)));
+    }).catch(() => {
+      if (mine !== token) return;
+      status.classList.add("is-warning");
+      status.textContent = t("bc.photoError");
+    }).finally(() => { if (mine === token) busy = null; });
+  }
+
+  function clear() {
+    token++; value = ""; busy = null;
+    preview.replaceChildren("📷");
+    remove.hidden = true;
+    status.textContent = "";
+  }
+
+  return { el, get value() { return value; }, ready: () => busy || Promise.resolve() };
+}
 
 function openCreator() {
   const uid = `bc${Date.now().toString(36)}`;
@@ -206,6 +365,8 @@ function openCreator() {
   const outro = h("textarea", { class: "textarea", maxlength: 220, rows: 2, placeholder: t("bc.outroPh") });
   const emoji = emojiPicker(`${uid}-e`, EMOJIS, "🐣");
   const palette = palettePicker(`${uid}-p`);
+  const photo = photoPicker(PHOTO_TOP, "round");
+  const backPhoto = photoPicker(PHOTO_BACK, "card");
   name.addEventListener("input", () => { nameErr.textContent = ""; });
 
   const nameField = field(t("bc.fName"), name, { hint: t("bc.fNameHint") });
@@ -227,7 +388,10 @@ function openCreator() {
       field(t("bc.fParents"), parents, { optional: true }),
       field(t("bc.fIntro"), intro, { optional: true, hint: t("bc.fIntroHint") }),
       field(t("bc.fOutro"), outro, { optional: true }),
-      fieldset(t("ann.fEmoji"), emoji.el),
+      fieldset(t("bc.fPhoto"), photo.el),
+      fieldset(t("ann.fEmoji"), h("div", null, h("p", { class: "field-hint" }, t("bc.fEmojiHint")), emoji.el)),
+      fieldset(t("bc.fBack"), backPhoto.el),
+      h("p", { class: "field-hint" }, t("bc.photoNote")),
       fieldset(t("palette.f"), palette.el)
     ),
     actions: [
@@ -236,8 +400,9 @@ function openCreator() {
     ]
   });
 
-  function submit() {
+  async function submit() {
     if (!name.value.trim()) { nameErr.textContent = t("required"); name.focus(); return; }
+    await Promise.all([photo.ready(), backPhoto.ready()]);
     const data = { k: KIND, n: name.value.trim(), e: emoji.value };
     if (isDate(date.value)) data.d = date.value;
     if (isTime(time.value)) data.h = time.value;
@@ -252,6 +417,7 @@ function openCreator() {
     if (outro.value.trim()) data.x = outro.value.trim();
     if (palette.value !== "classic") data.p = palette.value;
     sheet.close(true);
-    showLinks([{ url: gameLink(ROUTE, data) }], `${t("bc.name")} · ${data.n}`);
+    const extra = (photo.value ? `&ph=${photo.value}` : "") + (backPhoto.value ? `&pv=${backPhoto.value}` : "");
+    showLinks([{ url: gameLink(ROUTE, data, extra) }], `${t("bc.name")} · ${data.n}`);
   }
 }

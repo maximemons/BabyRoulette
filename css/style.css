@@ -2136,8 +2136,7 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 
 .bottle-svg .bottle-body { fill: #E6F1FF; }
 .bottle-svg .bottle-line, .bottle-svg .bottle-teat-line { fill: none; stroke: #2B2257; stroke-width: 4; }
-.bottle-svg .bottle-teat { fill: #FFD9A0; }
-.bottle-svg .bottle-teat-milk { fill: #FFFFFF; opacity: 0; transition: opacity .5s ease .2s; }
+.bottle-svg .bottle-teat { fill: #EDE4FF; }
 .bottle-svg .bottle-collar { fill: var(--pink); stroke: #2B2257; stroke-width: 4; }
 .bottle-svg .bottle-collar-line { stroke: rgba(255, 255, 255, .55); stroke-width: 3; fill: none; }
 .bottle-svg .bottle-milk { transform: translateY(var(--milk-y)); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
@@ -2154,8 +2153,10 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 .bottle-svg .bottle-mouth { stroke: #2B2257; stroke-width: 3.5; fill: none; opacity: 0; transition: opacity .2s ease; }
 .bottle-svg .bottle-mouth--oh { fill: #2B2257; stroke: none; }
 .bottle-svg .bottle-sweat { fill: #9CCBFF; stroke: #2B2257; stroke-width: 2; opacity: 0; }
-.bottle-svg .bottle-puddle { fill: #FFF6E0; stroke: #F3DDB0; stroke-width: 2; transform: scaleX(0); transform-box: fill-box; transform-origin: center; transition: transform 1.2s ease .6s; }
-.bottle-svg .bottle-drops path { fill: #FFFFFF; stroke: #2B2257; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bottle-svg .bottle-bubbles g { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bottle-svg .bottle-bubbles circle { fill: rgba(255, 255, 255, .6); stroke: #8FB3E0; stroke-width: 2.5; }
+.bottle-svg .bottle-bubbles g:nth-child(even) circle { stroke: var(--pink); }
+.bottle-svg .bottle-bubbles path { fill: none; stroke: #fff; stroke-width: 1.6; }
 
 .bottle-stage[data-mood="happy"] .bottle-mouth--happy,
 .bottle-stage[data-mood="meh"] .bottle-mouth--meh,
@@ -2165,11 +2166,7 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 .bottle-stage[data-mood="worried"] .bottle-sweat, .bottle-stage[data-mood="panic"] .bottle-sweat { opacity: 1; animation: bottle-sweat 1.4s ease-in infinite; }
 .bottle-stage[data-mood="panic"] .bottle-eyes ellipse { animation: none; transform: scale(1.25); }
 
-.bottle-stage.is-overflow .bottle-teat-milk { opacity: 1; }
-.bottle-stage.is-overflow .bottle-puddle { transform: scaleX(1); }
-.bottle-stage.is-overflow .bottle-drops path { animation: drop-left 1.1s ease-in .3s infinite; }
-.bottle-stage.is-overflow .bottle-drops path:nth-child(2) { animation-name: drop-right; animation-delay: .65s; }
-.bottle-stage.is-overflow .bottle-drops path:nth-child(3) { animation-name: drop-up; animation-delay: .1s; }
+.bottle-stage.is-overflow .bottle-bubbles g { animation: bottle-bubble-up 1.6s ease-out infinite; animation-delay: calc(var(--k) * .22s); }
 
 @keyframes milk-wave { from { transform: translate(0, 100px); } to { transform: translate(-40px, 100px); } }
 @keyframes milk-bubble { 0%, 100% { transform: translateY(8px) scale(.6); opacity: 0; } 40% { opacity: 1; } 80% { transform: translateY(-14px) scale(1); opacity: 0; } }
@@ -2178,9 +2175,7 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 @keyframes bottle-hop { 50% { transform: translateY(-18px) rotate(-4deg); } }
 @keyframes bottle-shiver { 25% { transform: translateX(-3px) rotate(-1deg); } 75% { transform: translateX(3px) rotate(1deg); } }
 @keyframes bottle-sweat { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
-@keyframes drop-left { 0% { opacity: 1; transform: translate(0, 0) scale(1.5); } 100% { opacity: 0; transform: translate(-58px, 270px) scale(1.2); } }
-@keyframes drop-right { 0% { opacity: 1; transform: translate(0, 0) scale(1.5); } 100% { opacity: 0; transform: translate(58px, 270px) scale(1.2); } }
-@keyframes drop-up { 0% { opacity: 1; transform: translate(0, 0) scale(1.4); } 40% { transform: translate(-8px, -16px) scale(1.8); } 100% { opacity: 0; transform: translate(-30px, 260px) scale(1.1); } }
+@keyframes bottle-bubble-up { 0% { opacity: 0; transform: translateY(10px) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px) translateX(6px) scale(1.15); } }
 
 .bottle-gauge { display: flex; flex-direction: column-reverse; gap: .3rem; padding-bottom: .4rem; }
 .bottle-gauge span {
@@ -2712,7 +2707,6 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
   box-shadow: 0 8px 0 var(--a);
   text-align: center;
   overflow: hidden;
-  opacity: 0;
 }
 .bc-card::before {
   content: "";
@@ -2722,9 +2716,92 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
   border-radius: 14px;
   pointer-events: none;
 }
-.bc-card.is-in { animation: card-rise .9s cubic-bezier(.3, 1.35, .5, 1) both; }
+
+/* Carte à deux faces : elle sort côté dos, se retourne côté texte, puis à chaque clic */
+.bc-flip { width: min(100%, 28rem); perspective: 1600px; cursor: pointer; opacity: 0; -webkit-tap-highlight-color: transparent; }
+.bc-flip.is-in { animation: card-rise .9s cubic-bezier(.3, 1.35, .5, 1) both; }
+.bc-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform .85s cubic-bezier(.45, 0, .2, 1.15);
+}
+.bc-flip-inner.is-back { transform: rotateY(180deg); }
+.bc-face { grid-area: 1 / 1; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bc-flip-inner > .bc-card { min-height: 26rem; justify-content: center; }
+.bc-back {
+  position: relative;
+  transform: rotateY(180deg);
+  display: grid;
+  min-height: 26rem;
+  padding: 12px;
+  border: 3px solid #2B2257;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 6% 5%, color-mix(in srgb, var(--a) 70%, transparent) 0 4.5rem, transparent calc(4.5rem + 1px)),
+    radial-gradient(circle at 96% 96%, color-mix(in srgb, var(--b) 70%, transparent) 0 4.5rem, transparent calc(4.5rem + 1px)),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--a) 22%, #FFFDF8) 0 14px, #FFFDF8 14px 28px);
+  box-shadow: 0 8px 0 var(--a);
+  overflow: hidden;
+}
+.bc-back.has-photo { background: #FFFDF8; }
+.bc-back-photo { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: cover; border: 2px solid #2B2257; border-radius: 14px; display: block; }
+.bc-back-deco { display: grid; place-items: center; align-content: center; gap: 1rem; }
+.bc-back-badge {
+  display: grid; place-items: center;
+  width: 8rem; height: 8rem;
+  border: 3px solid #2B2257;
+  border-radius: 50%;
+  background: #FFFDF8;
+  font-size: 4.4rem;
+  box-shadow: 0 5px 0 #2B2257;
+  overflow: hidden;
+}
+.bc-back-badge img { width: 100%; height: 100%; object-fit: cover; }
+.bc-back-heart {
+  display: grid; place-items: center;
+  width: 2.8rem; height: 2.8rem;
+  border: 2.5px solid #2B2257;
+  border-radius: 50%;
+  background: var(--b);
+  color: #fff;
+  font-size: 1.3rem;
+  box-shadow: 0 3px 0 #2B2257;
+}
+.bc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.4rem; }
+.bc-flip-btn span[aria-hidden] { font-size: 1.15em; margin-right: .3rem; }
+.bc-photo {
+  display: block;
+  width: 7.4rem; height: 7.4rem;
+  border: 3px solid #2B2257;
+  border-radius: 50%;
+  background: #FFFDF8;
+  box-shadow: 0 4px 0 #2B2257;
+  overflow: hidden;
+}
+.bc-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bc-env-photo { width: 3.2rem; height: 3.2rem; border: 2px solid #2B2257; border-radius: 50%; object-fit: cover; }
+
+/* Choix des photos (création) */
+.bc-pick { display: flex; align-items: center; gap: .9rem; }
+.bc-pick-side { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.bc-pick-btns { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.bc-pick-side .field-hint { margin: 0; }
+.bc-pick-side .field-hint.is-warning { color: #C2410C; }
+.bc-pick-preview {
+  flex: none;
+  display: grid; place-items: center;
+  border: 2px dashed var(--hair);
+  background: color-mix(in srgb, var(--hair) 35%, transparent);
+  font-size: 1.5rem;
+  overflow: hidden;
+}
+.bc-pick-preview--round { width: 4.2rem; height: 4.2rem; border-radius: 50%; }
+.bc-pick-preview--card { width: 4.2rem; height: 5.6rem; border-radius: 10px; }
+.bc-pick-preview img { width: 100%; height: 100%; object-fit: cover; }
+.bc-pick-preview:has(img) { border-style: solid; border-color: #2B2257; }
 .bc-in { opacity: 0; }
-.bc-card.is-in .bc-in { animation: bc-fade .6s ease both; animation-delay: calc(.55s + var(--i) * .2s); }
+.bc-card.is-in .bc-in { animation: bc-fade .6s ease both; animation-delay: calc(.35s + var(--i) * .18s); }
 .bc-emoji {
   display: grid; place-items: center;
   width: 5.2rem; height: 5.2rem;
@@ -2743,7 +2820,7 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 }
 .bc-name > span[aria-hidden] { display: inline-block; opacity: 0; }
 .bc-name > span.is-space { width: .3em; }
-.bc-card.is-in .bc-name > span[aria-hidden] { animation: letter-drop .6s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(.55s + var(--i) * .2s + var(--l) * .08s); }
+.bc-card.is-in .bc-name > span[aria-hidden] { animation: letter-drop .6s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(.35s + var(--i) * .18s + var(--l) * .08s); }
 .bc-divider { color: var(--b); font-size: 1.3rem; letter-spacing: .6em; }
 .bc-divider::before, .bc-divider::after { content: "— "; color: var(--hair); letter-spacing: 0; }
 .bc-divider::after { content: " —"; }
