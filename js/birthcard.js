@@ -3,11 +3,11 @@
    apparaissent un à un. Tout tient dans le lien, sans serveur.
    Données du lien : { k: "card", n: prénom(s), d: date (AAAA-MM-JJ), h: heure (HH:MM), w: poids (g),
                        l: taille (cm), c: lieu, f: parents, m: phrase d’annonce, x: petit mot de la fin,
-                       e: emoji, p: palette }
-   Photos (facultatives) : hors du JSON, en paramètres à part pour ne pas les encoder deux fois :
-     &ph= photo du haut (à la place de l’emoji), &pv= photo du dos de la carte.
-   Ce sont les octets d’une image WebP ou JPEG en base64url, réduite et compressée dans le navigateur
-   à la création. Seules ces deux signatures sont acceptées à la lecture.
+                       e: emoji, p: palette, i: lien photo du haut, v: lien photo du dos }
+   Photos (facultatives) : des liens https vers des images hébergées ailleurs, dans le JSON :
+     i: photo du haut (à la place de l’emoji), v: photo du dos de la carte.
+   Les anciens liens (photo encodée en base64url dans &ph= / &pv=) restent lisibles.
+   Si une image ne se charge pas, on retombe sur l’emoji / le dos décoré.
    La carte sort de l’enveloppe côté dos, se retourne d’elle-même côté texte, puis se retourne à chaque clic. */
 
 import { t, lang, NAMES } from "./i18n.js";
@@ -29,21 +29,26 @@ const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !N
 const isTime = v => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const num = (v, min, max) => (Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max ? Number(v) : null);
 
-/* ---------------------------------------------------- Photos dans le lien */
+/* ---------------------------------------------------- Photos : des liens vers des images */
 
-const PHOTO_TOP = { size: 240, square: true, budget: 9000 };
-const PHOTO_BACK = { size: 720, square: false, budget: 26000 };
-const MAX_PHOTO_CHARS = 60000;
+const MAX_URL = 600;
+const MAX_LEGACY_CHARS = 60000;
 
-function bytesToB64url(bytes) {
-  let bin = "";
-  for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// Lien d’image accepté : https:// uniquement (le site est en https, un http serait bloqué), sans espace
+function photoUrl(value) {
+  if (typeof value !== "string") return "";
+  const v = value.trim();
+  if (!v || v.length > MAX_URL || /\s/.test(v)) return "";
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:" || !u.hostname.includes(".") || u.username || u.password) return "";
+    return u.href;
+  } catch { return ""; }
 }
 
-// base64url → adresse data: d’image, seulement pour du WebP ou du JPEG (signature vérifiée)
-function photoSrc(value) {
-  if (typeof value !== "string" || !value || value.length > MAX_PHOTO_CHARS || !/^[A-Za-z0-9_-]+$/.test(value)) return "";
+// Anciens liens : photo encodée dans le lien (&ph= / &pv=, WebP ou JPEG en base64url). Lus encore, plus créés.
+function legacyPhotoSrc(value) {
+  if (typeof value !== "string" || !value || value.length > MAX_LEGACY_CHARS || !/^[A-Za-z0-9_-]+$/.test(value)) return "";
   let b64 = value.replace(/-/g, "+").replace(/_/g, "/");
   while (b64.length % 4) b64 += "=";
   let head;
@@ -55,53 +60,12 @@ function photoSrc(value) {
   return `data:image/${isJpeg ? "jpeg" : "webp"};base64,${b64}`;
 }
 
-function loadImage(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
-    img.src = url;
+// <img> d’une photo distante : pas de referrer, chargement paresseux ; si l’image ne charge pas, `onFail`
+function remoteImg(src, attrs, onFail) {
+  return h("img", {
+    src, referrerpolicy: "no-referrer", decoding: "async", ...attrs,
+    onerror: onFail ? e => onFail(e.currentTarget) : null
   });
-}
-
-const toBlob = (canvas, type, quality) => new Promise(r => canvas.toBlob(r, type, quality));
-
-// Réduit et compresse la photo jusqu’à tenir dans le budget (en octets). WebP si le navigateur sait l’écrire, sinon JPEG.
-async function compressPhoto(file, { size, square, budget }) {
-  const img = await loadImage(file);
-  const w0 = img.naturalWidth, h0 = img.naturalHeight;
-  if (!w0 || !h0) throw new Error("image");
-  let best = null;
-  for (let target = size; target >= size * 0.45; target = Math.round(target * 0.82)) {
-    const canvas = document.createElement("canvas");
-    let sx = 0, sy = 0, sw = w0, sh = h0;
-    if (square) {
-      const side = Math.min(w0, h0);
-      sx = (w0 - side) / 2; sy = (h0 - side) / 2; sw = sh = side;
-    }
-    const scale = Math.min(1, target / Math.max(sw, sh));
-    canvas.width = Math.max(1, Math.round(sw * scale));
-    canvas.height = Math.max(1, Math.round(sh * scale));
-    const c = canvas.getContext("2d");
-    c.fillStyle = "#FFFDF8";
-    c.fillRect(0, 0, canvas.width, canvas.height);
-    c.imageSmoothingQuality = "high";
-    c.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-    for (const q of [0.78, 0.66, 0.55, 0.45, 0.36]) {
-      let blob = await toBlob(canvas, "image/webp", q);
-      if (!blob || blob.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg", q);
-      if (!blob) continue;
-      if (!best || blob.size < best.size) best = blob;
-      if (blob.size <= budget) {
-        const value = bytesToB64url(new Uint8Array(await blob.arrayBuffer()));
-        return { value, src: photoSrc(value) };
-      }
-    }
-  }
-  if (!best) throw new Error("image");
-  const value = bytesToB64url(new Uint8Array(await best.arrayBuffer()));
-  return { value, src: photoSrc(value) };
 }
 
 function readConfig(params) {
@@ -120,8 +84,8 @@ function readConfig(params) {
       outro: str(data.x, 220),
       emoji: firstGrapheme(str(data.e, 16)) || "🐣",
       palette: paletteOf(data.p),
-      photo: photoSrc(params.get("ph")),
-      back: photoSrc(params.get("pv"))
+      photo: photoUrl(data.i) || legacyPhotoSrc(params.get("ph")),
+      back: photoUrl(data.v) || legacyPhotoSrc(params.get("pv"))
     };
   }
   if (data || legacy || broken) return { broken: true };
@@ -177,7 +141,9 @@ function envelope(stage, cfg, isAlive) {
   const env = h("button", { class: "bc-env", type: "button", "aria-label": t("bc.openAria"), onclick: open },
     h("span", { class: "bc-env-back", "aria-hidden": "true" }),
     h("span", { class: "bc-env-card", "aria-hidden": "true" },
-      cfg.photo ? h("img", { class: "bc-env-photo", src: cfg.photo, alt: "" }) : h("span", null, cfg.emoji)),
+      cfg.photo
+        ? remoteImg(cfg.photo, { class: "bc-env-photo", alt: "" }, img => img.replaceWith(h("span", null, cfg.emoji)))
+        : h("span", null, cfg.emoji)),
     h("span", { class: "bc-env-pocket", "aria-hidden": "true" }),
     h("span", { class: "bc-env-flap", "aria-hidden": "true" }),
     h("span", { class: "bc-env-seal", "aria-hidden": "true" }, "♥")
@@ -247,7 +213,13 @@ function showCard(stage, cfg, replay) {
     h("span", { class: "bc-corner bc-corner--br", "aria-hidden": "true" }),
     h("span", { class: "bc-stars", "aria-hidden": "true" }, ["✦", "✧", "✦", "✧", "✦"].map((s, k) => h("i", { style: { "--k": k } }, s))),
     cfg.photo
-      ? h("span", { class: "bc-photo bc-in", style: step() }, h("img", { src: cfg.photo, alt: t("bc.photoAlt") }))
+      ? h("span", { class: "bc-photo bc-in", style: step() },
+          remoteImg(cfg.photo, { alt: t("bc.photoAlt") }, img => {
+            const wrap = img.parentNode;
+            wrap.className = "bc-emoji bc-in";
+            wrap.setAttribute("aria-hidden", "true");
+            wrap.replaceChildren(cfg.emoji);
+          }))
       : h("span", { class: "bc-emoji bc-in", style: step(), "aria-hidden": "true" }, cfg.emoji),
     h("p", { class: "bc-intro bc-in", style: step() }, intro),
     h("h1", { class: "bc-name", style: { "--i": i } },
@@ -265,13 +237,18 @@ function showCard(stage, cfg, replay) {
     cfg.outro ? h("p", { class: "bc-outro bc-in", style: step() }, cfg.outro) : null
   );
 
-  // Dos de la carte : la photo, ou à défaut un joli dos aux couleurs de la palette
+  // Dos de la carte : la photo, ou à défaut (ou si elle ne charge pas) un joli dos aux couleurs de la palette
+  const deco = () => h("span", { class: "bc-back-deco", "aria-hidden": "true" },
+    h("span", { class: "bc-back-badge" },
+      cfg.photo ? remoteImg(cfg.photo, { alt: "" }, img => img.replaceWith(cfg.emoji)) : cfg.emoji),
+    h("span", { class: "bc-back-heart" }, "♥"));
   const back = h("div", { class: `bc-back bc-face${cfg.back ? " has-photo" : ""}` },
     cfg.back
-      ? h("img", { class: "bc-back-photo", src: cfg.back, alt: t("bc.backAlt") })
-      : h("span", { class: "bc-back-deco", "aria-hidden": "true" },
-          h("span", { class: "bc-back-badge" }, cfg.photo ? h("img", { src: cfg.photo, alt: "" }) : cfg.emoji),
-          h("span", { class: "bc-back-heart" }, "♥"))
+      ? remoteImg(cfg.back, { class: "bc-back-photo", alt: t("bc.backAlt") }, img => {
+          back.classList.remove("has-photo");
+          img.replaceWith(deco());
+        })
+      : deco()
   );
 
   const inner = h("div", { class: "bc-flip-inner is-back" }, card, back);
@@ -311,44 +288,77 @@ function showCard(stage, cfg, replay) {
    Création
    ========================================================= */
 
-// Choix d’une photo : aperçu, retrait, compression au fil de l’eau
-function photoPicker(opts, shape) {
-  let value = "", busy = null, token = 0;
-  const file = h("input", { type: "file", accept: "image/*", class: "sr-only", tabindex: "-1", onchange: onFile });
-  const preview = h("span", { class: `bc-pick-preview bc-pick-preview--${shape}`, "aria-hidden": "true" }, "📷");
-  const pick = button(t("bc.photoPick"), { variant: "ghost", onclick: () => file.click() });
+// Lien vers une photo : champ d’adresse, aperçu, vérification que l’image se charge
+function photoLink(shape, label) {
+  let value = "", token = 0, checking = null;
+  const url = h("input", {
+    type: "url", inputmode: "url", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+    maxlength: MAX_URL, placeholder: "https://…", "aria-label": `${label} · ${t("bc.photoPick")}`,
+    oninput: () => schedule(), onchange: () => check(), onpaste: () => setTimeout(check, 0)
+  });
+  const preview = h("span", { class: `bc-pick-preview bc-pick-preview--${shape}`, "aria-hidden": "true" }, "🔗");
   const remove = h("button", { class: "link-btn", type: "button", hidden: true, onclick: clear }, t("bc.photoRemove"));
   const status = h("p", { class: "field-hint", role: "status" });
-  const el = h("div", { class: "bc-pick" }, preview, h("div", { class: "bc-pick-side" }, h("div", { class: "bc-pick-btns" }, pick, remove), status), file);
+  const el = h("div", { class: "bc-pick" }, preview,
+    h("div", { class: "bc-pick-side" }, url, h("div", { class: "bc-pick-btns" }, remove), status));
 
-  async function onFile() {
-    const f = file.files && file.files[0];
-    file.value = "";
-    if (!f) return;
+  let timer = 0;
+  function schedule() { clearTimeout(timer); timer = setTimeout(check, 500); }
+
+  function check() {
+    clearTimeout(timer);
+    const raw = url.value.trim();
     const mine = ++token;
     status.classList.remove("is-warning");
-    status.textContent = t("bc.photoWorking");
-    busy = compressPhoto(f, opts).then(res => {
-      if (mine !== token) return;
-      value = res.value;
-      preview.replaceChildren(h("img", { src: res.src, alt: "" }));
-      remove.hidden = false;
-      status.textContent = t("bc.photoOk").replace("{n}", Math.max(1, Math.round(value.length / 1024)));
-    }).catch(() => {
-      if (mine !== token) return;
+    remove.hidden = !raw;
+    if (!raw) { value = ""; checking = null; preview.replaceChildren("🔗"); status.textContent = ""; return; }
+    const src = photoUrl(raw);
+    if (!src) {
+      value = ""; checking = null;
+      preview.replaceChildren("🔗");
       status.classList.add("is-warning");
-      status.textContent = t("bc.photoError");
-    }).finally(() => { if (mine === token) busy = null; });
+      status.textContent = t("bc.photoBadUrl");
+      return;
+    }
+    value = src;
+    status.textContent = t("bc.photoWorking");
+    checking = new Promise(resolve => {
+      const img = remoteImg(src, { alt: "" });
+      img.addEventListener("load", () => {
+        if (mine === token) {
+          preview.replaceChildren(img);
+          status.textContent = t("bc.photoOk");
+        }
+        resolve();
+      });
+      img.addEventListener("error", () => {
+        if (mine === token) {
+          preview.replaceChildren("⚠️");
+          status.classList.add("is-warning");
+          status.textContent = t("bc.photoError");
+        }
+        resolve();
+      });
+    }).finally(() => { if (mine === token) checking = null; });
   }
 
   function clear() {
-    token++; value = ""; busy = null;
-    preview.replaceChildren("📷");
+    token++; value = ""; checking = null; clearTimeout(timer);
+    url.value = "";
+    preview.replaceChildren("🔗");
     remove.hidden = true;
+    status.classList.remove("is-warning");
     status.textContent = "";
+    url.focus();
   }
 
-  return { el, get value() { return value; }, ready: () => busy || Promise.resolve() };
+  return {
+    el,
+    // Valeur au moment de l’envoi (le champ a pu changer sans « change »)
+    get value() { if (photoUrl(url.value) !== value) check(); return value; },
+    // Attend la vérification en cours, 4 s au plus : un lien qui ne charge pas est gardé quand même
+    ready: () => Promise.race([checking || Promise.resolve(), wait(4000)])
+  };
 }
 
 function openCreator() {
@@ -365,8 +375,8 @@ function openCreator() {
   const outro = h("textarea", { class: "textarea", maxlength: 220, rows: 2, placeholder: t("bc.outroPh") });
   const emoji = emojiPicker(`${uid}-e`, EMOJIS, "🐣");
   const palette = palettePicker(`${uid}-p`);
-  const photo = photoPicker(PHOTO_TOP, "round");
-  const backPhoto = photoPicker(PHOTO_BACK, "card");
+  const photo = photoLink("round", t("bc.fPhoto"));
+  const backPhoto = photoLink("card", t("bc.fBack"));
   name.addEventListener("input", () => { nameErr.textContent = ""; });
 
   const nameField = field(t("bc.fName"), name, { hint: t("bc.fNameHint") });
@@ -402,8 +412,11 @@ function openCreator() {
 
   async function submit() {
     if (!name.value.trim()) { nameErr.textContent = t("required"); name.focus(); return; }
+    const top = photo.value, rear = backPhoto.value;
     await Promise.all([photo.ready(), backPhoto.ready()]);
     const data = { k: KIND, n: name.value.trim(), e: emoji.value };
+    if (top) data.i = top;
+    if (rear) data.v = rear;
     if (isDate(date.value)) data.d = date.value;
     if (isTime(time.value)) data.h = time.value;
     const kg = parseFloat(String(weight.value).replace(",", "."));
@@ -417,7 +430,6 @@ function openCreator() {
     if (outro.value.trim()) data.x = outro.value.trim();
     if (palette.value !== "classic") data.p = palette.value;
     sheet.close(true);
-    const extra = (photo.value ? `&ph=${photo.value}` : "") + (backPhoto.value ? `&pv=${backPhoto.value}` : "");
-    showLinks([{ url: gameLink(ROUTE, data, extra) }], `${t("bc.name")} · ${data.n}`);
+    showLinks([{ url: gameLink(ROUTE, data) }], `${t("bc.name")} · ${data.n}`);
   }
 }

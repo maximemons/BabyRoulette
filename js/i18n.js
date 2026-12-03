@@ -448,12 +448,13 @@ export const STRINGS = {
     "bc.fPhoto": "Photo du haut",
     "bc.fEmojiHint": "Utilisé si aucune photo n’est choisie.",
     "bc.fBack": "Photo au dos de la carte",
-    "bc.photoPick": "Choisir une photo",
+    "bc.photoPick": "Lien de la photo",
     "bc.photoRemove": "Retirer",
-    "bc.photoWorking": "Préparation de la photo…",
-    "bc.photoOk": "Photo prête ({n} Ko dans le lien)",
-    "bc.photoError": "Impossible de lire cette image, essaie une autre photo.",
-    "bc.photoNote": "Les photos sont réduites et voyagent dans le lien (rien n’est envoyé sur un serveur) : toute personne qui a le lien peut les voir. Le lien devient plus long."
+    "bc.photoWorking": "Vérification de l’image…",
+    "bc.photoOk": "Image trouvée ✓",
+    "bc.photoBadUrl": "Ce n’est pas un lien valide : il doit commencer par https://",
+    "bc.photoError": "L’image ne se charge pas depuis ce lien. Vérifie qu’il mène directement à l’image (clic droit › « Copier l’adresse de l’image »).",
+    "bc.photoNote": "Colle le lien direct d’une image déjà en ligne (https://…). L’image n’est pas copiée dans le lien : elle est chargée depuis son site à chaque ouverture, elle doit donc rester en ligne et accessible publiquement. Toute personne qui a le lien du faire-part peut la voir."
   },
   en: {
     "rights": "All rights reserved.",
@@ -898,12 +899,13 @@ export const STRINGS = {
     "bc.fPhoto": "Top photo",
     "bc.fEmojiHint": "Used if no photo is chosen.",
     "bc.fBack": "Photo on the back of the card",
-    "bc.photoPick": "Choose a photo",
+    "bc.photoPick": "Photo link",
     "bc.photoRemove": "Remove",
-    "bc.photoWorking": "Preparing the photo…",
-    "bc.photoOk": "Photo ready ({n} KB in the link)",
-    "bc.photoError": "Couldn’t read this image, try another photo.",
-    "bc.photoNote": "Photos are shrunk and travel inside the link (nothing is sent to a server): anyone with the link can see them. The link gets longer."
+    "bc.photoWorking": "Checking the image…",
+    "bc.photoOk": "Image found ✓",
+    "bc.photoBadUrl": "This isn’t a valid link: it must start with https://",
+    "bc.photoError": "The image doesn’t load from this link. Make sure it points directly to the image (right-click › “Copy image address”).",
+    "bc.photoNote": "Paste the direct link to an image that’s already online (https://…). The image isn’t copied into the link: it’s loaded from its site each time the card is opened, so it must stay online and publicly accessible. Anyone with the card’s link can see it."
   },
   es: {
     "rights": "Todos los derechos reservados.",
@@ -1348,12 +1350,13 @@ export const STRINGS = {
     "bc.fPhoto": "Foto de arriba",
     "bc.fEmojiHint": "Se usa si no eliges ninguna foto.",
     "bc.fBack": "Foto del reverso de la tarjeta",
-    "bc.photoPick": "Elegir una foto",
+    "bc.photoPick": "Enlace de la foto",
     "bc.photoRemove": "Quitar",
-    "bc.photoWorking": "Preparando la foto…",
-    "bc.photoOk": "Foto lista ({n} KB en el enlace)",
-    "bc.photoError": "No se pudo leer esta imagen, prueba con otra foto.",
-    "bc.photoNote": "Las fotos se reducen y viajan dentro del enlace (no se envía nada a ningún servidor): cualquiera que tenga el enlace puede verlas. El enlace se alarga."
+    "bc.photoWorking": "Comprobando la imagen…",
+    "bc.photoOk": "Imagen encontrada ✓",
+    "bc.photoBadUrl": "No es un enlace válido: debe empezar por https://",
+    "bc.photoError": "La imagen no se carga desde este enlace. Comprueba que lleva directamente a la imagen (clic derecho › «Copiar dirección de la imagen»).",
+    "bc.photoNote": "Pega el enlace directo de una imagen que ya esté en línea (https://…). La imagen no se copia en el enlace: se carga desde su sitio cada vez que se abre la tarjeta, así que debe seguir en línea y ser pública. Cualquiera que tenga el enlace de la tarjeta puede verla."
   },
   de: {
     "rights": "Alle Rechte vorbehalten.",
@@ -1798,12 +1801,13 @@ export const STRINGS = {
     "bc.fPhoto": "Foto oben",
     "bc.fEmojiHint": "Wird verwendet, wenn kein Foto gewählt ist.",
     "bc.fBack": "Foto auf der Rückseite",
-    "bc.photoPick": "Foto auswählen",
+    "bc.photoPick": "Link zum Foto",
     "bc.photoRemove": "Entfernen",
-    "bc.photoWorking": "Foto wird vorbereitet…",
-    "bc.photoOk": "Foto bereit ({n} KB im Link)",
-    "bc.photoError": "Dieses Bild konnte nicht gelesen werden, versuch ein anderes Foto.",
-    "bc.photoNote": "Die Fotos werden verkleinert und reisen im Link mit (nichts wird an einen Server geschickt): Wer den Link hat, kann sie sehen. Der Link wird länger."
+    "bc.photoWorking": "Bild wird geprüft…",
+    "bc.photoOk": "Bild gefunden ✓",
+    "bc.photoBadUrl": "Das ist kein gültiger Link: Er muss mit https:// beginnen",
+    "bc.photoError": "Das Bild lädt über diesen Link nicht. Prüfe, ob er direkt zum Bild führt (Rechtsklick › „Bildadresse kopieren“).",
+    "bc.photoNote": "Füge den direkten Link zu einem Bild ein, das schon online ist (https://…). Das Bild wird nicht in den Link kopiert: Es wird bei jedem Öffnen von seiner Website geladen, muss also online und öffentlich zugänglich bleiben. Wer den Link der Karte hat, kann es sehen."
   },
   it: {
     "rights": "Tutti i diritti riservati.",
@@ -2248,12 +2252,13 @@ export const STRINGS = {
     "bc.fPhoto": "Foto in alto",
     "bc.fEmojiHint": "Usato se non scegli nessuna foto.",
     "bc.fBack": "Foto sul retro della carta",
-    "bc.photoPick": "Scegli una foto",
+    "bc.photoPick": "Link della foto",
     "bc.photoRemove": "Rimuovi",
-    "bc.photoWorking": "Preparazione della foto…",
-    "bc.photoOk": "Foto pronta ({n} KB nel link)",
-    "bc.photoError": "Impossibile leggere questa immagine, prova un’altra foto.",
-    "bc.photoNote": "Le foto vengono ridotte e viaggiano dentro il link (niente viene inviato a un server): chiunque abbia il link può vederle. Il link diventa più lungo."
+    "bc.photoWorking": "Verifica dell’immagine…",
+    "bc.photoOk": "Immagine trovata ✓",
+    "bc.photoBadUrl": "Non è un link valido: deve iniziare con https://",
+    "bc.photoError": "L’immagine non si carica da questo link. Controlla che porti direttamente all’immagine (clic destro › «Copia indirizzo immagine»).",
+    "bc.photoNote": "Incolla il link diretto di un’immagine già online (https://…). L’immagine non viene copiata nel link: viene caricata dal suo sito a ogni apertura, quindi deve restare online e pubblica. Chiunque abbia il link della partecipazione può vederla."
   },
   pt: {
     "rights": "Todos os direitos reservados.",
@@ -2698,12 +2703,13 @@ export const STRINGS = {
     "bc.fPhoto": "Foto no topo",
     "bc.fEmojiHint": "Usado se não escolheres nenhuma foto.",
     "bc.fBack": "Foto no verso do cartão",
-    "bc.photoPick": "Escolher uma foto",
+    "bc.photoPick": "Link da foto",
     "bc.photoRemove": "Remover",
-    "bc.photoWorking": "A preparar a foto…",
-    "bc.photoOk": "Foto pronta ({n} KB no link)",
-    "bc.photoError": "Não foi possível ler esta imagem, experimenta outra foto.",
-    "bc.photoNote": "As fotos são reduzidas e viajam dentro do link (nada é enviado para um servidor): quem tiver o link pode vê-las. O link fica mais longo."
+    "bc.photoWorking": "A verificar a imagem…",
+    "bc.photoOk": "Imagem encontrada ✓",
+    "bc.photoBadUrl": "Não é um link válido: tem de começar por https://",
+    "bc.photoError": "A imagem não carrega a partir deste link. Confirma que leva diretamente à imagem (clique direito › «Copiar endereço da imagem»).",
+    "bc.photoNote": "Cola o link direto de uma imagem que já esteja online (https://…). A imagem não é copiada para o link: é carregada do seu site sempre que o cartão é aberto, por isso tem de continuar online e pública. Quem tiver o link da participação pode vê-la."
   },
   nl: {
     "rights": "Alle rechten voorbehouden.",
@@ -3148,12 +3154,13 @@ export const STRINGS = {
     "bc.fPhoto": "Foto bovenaan",
     "bc.fEmojiHint": "Wordt gebruikt als je geen foto kiest.",
     "bc.fBack": "Foto op de achterkant",
-    "bc.photoPick": "Foto kiezen",
+    "bc.photoPick": "Link naar de foto",
     "bc.photoRemove": "Verwijderen",
-    "bc.photoWorking": "Foto wordt voorbereid…",
-    "bc.photoOk": "Foto klaar ({n} KB in de link)",
-    "bc.photoError": "Deze afbeelding kon niet worden gelezen, probeer een andere foto.",
-    "bc.photoNote": "De foto’s worden verkleind en reizen mee in de link (er wordt niets naar een server gestuurd): iedereen met de link kan ze zien. De link wordt langer."
+    "bc.photoWorking": "Afbeelding wordt gecontroleerd…",
+    "bc.photoOk": "Afbeelding gevonden ✓",
+    "bc.photoBadUrl": "Dit is geen geldige link: hij moet beginnen met https://",
+    "bc.photoError": "De afbeelding laadt niet via deze link. Controleer of hij rechtstreeks naar de afbeelding leidt (rechtsklik › ‘Afbeeldingsadres kopiëren’).",
+    "bc.photoNote": "Plak de directe link naar een afbeelding die al online staat (https://…). De afbeelding wordt niet in de link gekopieerd: ze wordt bij elke opening van haar site geladen, dus ze moet online en openbaar blijven. Iedereen met de link van het kaartje kan haar zien."
   }
 };
 

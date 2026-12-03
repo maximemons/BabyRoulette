@@ -139,7 +139,7 @@ Ces deux jeux n’utilisent aucun serveur : tout est dans le lien.
 - Un clic (ou le lien « Retourner la carte ») la retourne à nouveau, autant de fois qu’on veut.
 - Prénom(s), date, heure, poids, taille, lieu, parents, phrase d’annonce, petit mot de la fin, emoji, palette. Tout est facultatif sauf le prénom.
 - Deux photos facultatives : une ronde en haut de la carte (à la place de l’emoji) et une au dos de la carte. Sans photo de dos, le dos est décoré aux couleurs de la palette.
-- Les photos sont réduites et compressées dans le navigateur (WebP, ou JPEG si le navigateur ne sait pas écrire le WebP ; ~9 Ko pour celle du haut, ~26 Ko pour le dos) et voyagent dans le lien : rien n’est envoyé à un serveur, mais toute personne qui a le lien les voit.
+- Les photos sont des **liens** (https) vers des images déjà en ligne : on colle l’adresse directe de l’image, un aperçu vérifie qu’elle se charge. L’image n’est pas copiée dans le lien du faire-part : elle est chargée depuis son site à chaque ouverture (sans referrer), elle doit donc rester en ligne et publique. Si elle ne se charge pas, la carte retombe sur l’emoji ou le dos décoré. Les anciens liens qui contenaient la photo encodée (`&ph=` / `&pv=`) restent lisibles.
 
 ### Diffusion sur grand écran (tournoi, pronostics, mur de conseils)
 
@@ -198,7 +198,7 @@ Toute la configuration d’un jeu tient dans le lien : aucun compte, aucune base
 | Le biberon | `#/bottle-reveal` | `k: "bottle"`, `n`, `t`, `s`, `x`, `a` |
 | Mur de conseils | `#/advice-wall` | `k: "advice"`, `t`, `m` question posée, `u` identifiant ; `&result=1&a=<code>` pour modérer, `&result=1&tv=1` pour le grand écran |
 | Message surprise | `#/announce` | `k: "msg"`, `o` destinataire, `m` message, `s` petit mot, `w` signature, `e` emoji, `v` (`card`, `blur`, `bubble`), `p` palette |
-| Faire-part | `#/birth-card` | `k: "card"`, `n` prénom(s), `d` date (AAAA-MM-JJ), `h` heure (HH:MM), `w` poids (g), `l` taille (cm), `c` lieu, `f` parents, `m` phrase d’annonce, `x` mot de la fin, `e` emoji, `p` palette ; photos hors JSON : `&ph=` (haut) et `&pv=` (dos), octets WebP/JPEG en base64url |
+| Faire-part | `#/birth-card` | `k: "card"`, `n` prénom(s), `d` date (AAAA-MM-JJ), `h` heure (HH:MM), `w` poids (g), `l` taille (cm), `c` lieu, `f` parents, `m` phrase d’annonce, `x` mot de la fin, `e` emoji, `p` palette, `i` lien https de la photo du haut, `v` lien https de la photo du dos (anciens liens : `&ph=` / `&pv=` en base64url, lus seulement) |
 
 Champs communs : `g` et `n` peuvent être des tableaux (plusieurs bébés), `y` message entre deux bébés, `p` palette des jeux du genre (`sage`, `sun`, `sea` ; absente = bleu et rose). Le tournoi accepte `n` en liste de listes (une par bébé) et `&tv=1` sur le lien des résultats.
 

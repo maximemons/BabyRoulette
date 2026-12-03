@@ -1359,7 +1359,7 @@ ol, ul { margin: 0; padding: 0; }
 .field-error { color: var(--danger); font-size: .9rem; font-weight: 600; margin-top: .4rem; }
 .field-error:empty { display: none; }
 
-.form input[type="text"], .form input[type="date"], .link-input {
+.form input[type="text"], .form input[type="date"], .form input[type="url"], .link-input {
   width: 100%;
   min-height: 48px;
   padding: .65rem .9rem;
@@ -1369,8 +1369,8 @@ ol, ul { margin: 0; padding: 0; }
   font-size: 1rem;
   transition: border-color .15s ease;
 }
-.form input[type="text"]::placeholder { color: var(--muted); opacity: .75; }
-.form input[type="text"]:focus, .form input[type="date"]:focus { outline: none; border-color: var(--ink); }
+.form input[type="text"]::placeholder, .form input[type="url"]::placeholder { color: var(--muted); opacity: .75; }
+.form input[type="text"]:focus, .form input[type="date"]:focus, .form input[type="url"]:focus { outline: none; border-color: var(--ink); }
 .field[hidden] { display: none; }
 .form input[type="text"]:disabled { opacity: .45; }
 .form input[aria-invalid="true"] { border-color: var(--danger); }
@@ -2784,7 +2784,9 @@ body.is-tv .view { max-width: none; padding-top: 1.5rem; }
 
 /* Choix des photos (création) */
 .bc-pick { display: flex; align-items: center; gap: .9rem; }
-.bc-pick-side { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.bc-pick-side { flex: 1; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.bc-pick-side input[type="url"] { width: 100%; min-width: 0; }
+.bc-pick-btns:not(:has(:not([hidden]))) { display: none; }
 .bc-pick-btns { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
 .bc-pick-side .field-hint { margin: 0; }
 .bc-pick-side .field-hint.is-warning { color: #C2410C; }
