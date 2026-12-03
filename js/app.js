@@ -10,6 +10,10 @@ import * as scratch from "./scratch.js";
 import * as egg from "./egg.js";
 import * as words from "./words.js";
 import * as pool from "./pool.js";
+import * as memory from "./memory.js";
+import * as blur from "./blur.js";
+import * as mylinks from "./mylinks.js";
+import { init as initStore, count as savedCount } from "./store.js";
 
 /* =========================================================
    Routes
@@ -24,6 +28,9 @@ const ROUTES = {
   "egg-reveal": { name: "egg", page: "eggreveal", mount: egg.mount },
   "word-search": { name: "words", page: "wordsearch", mount: words.mount },
   "baby-pool": { name: "pool", page: "babypool", mount: pool.mount },
+  "memory-reveal": { name: "memory", page: "memoryreveal", mount: memory.mount },
+  "blur-reveal": { name: "blur", page: "blurreveal", mount: blur.mount },
+  "my-links": { name: "mylinks", page: "mylinks", mount: mylinks.mount },
   "about": { name: "about", page: "about", mount: mountAbout }
 };
 const NOT_FOUND = { name: "notfound", page: null, mount: mountNotFound };
@@ -33,11 +40,13 @@ const CATEGORIES = [
   { id: "gender", games: [
     { route: "gender-reveal", key: "slot", color: "pink", art: artSlot },
     { route: "scratch-reveal", key: "scratch", color: "blue", art: artScratch },
-    { route: "egg-reveal", key: "egg", color: "butter", art: artEgg }
+    { route: "egg-reveal", key: "egg", color: "butter", art: artEgg },
+    { route: "memory-reveal", key: "memory", color: "mint", art: artMemory }
   ] },
   { id: "name", games: [
     { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
-    { route: "word-search", key: "words", color: "mint", art: artWords }
+    { route: "word-search", key: "words", color: "mint", art: artWords },
+    { route: "blur-reveal", key: "blur", color: "pink", art: artBlur }
   ] },
   { id: "tour", games: [
     { route: "name-tournament", key: "tour", color: "butter", art: artTournament },
@@ -125,6 +134,7 @@ function mountHome(root) {
       h("p", { class: "hero-lead" }, t("tagline"))
     ),
 
+    savedBanner(),
     gamesSection(),
 
     h("section", { class: "home-section", "aria-labelledby": "how-title" },
@@ -133,6 +143,16 @@ function mountHome(root) {
         ["step1", "step2", "step3"].map(k => h("li", null, h("p", null, t(k))))
       )
     )
+  );
+}
+
+// Raccourci vers « Mes liens » quand des jeux ont déjà été créés sur cet appareil
+function savedBanner() {
+  const n = savedCount();
+  if (!n) return null;
+  return h("a", { class: "saved-banner", href: "#/my-links" },
+    h("span", { class: "saved-banner-count" }, String(n)),
+    h("span", null, h("strong", null, t("links.homeTitle")), h("span", null, t("links.homeLead")))
   );
 }
 
@@ -225,6 +245,16 @@ function artWords() {
   );
 }
 
+function artMemory() {
+  const cards = [["🧸", "is-open"], ["", ""], ["", ""], ["🧸", "is-open"]];
+  return h("div", { class: "art art-memory" }, cards.map(([s, c]) => h("span", { class: c }, s)));
+}
+
+function artBlur() {
+  const names = NAMES[lang()] || NAMES.en;
+  return h("div", { class: "art art-blur" }, h("span", null, names[names.length - 4]));
+}
+
 function artPool() {
   return h("div", { class: "art art-pool" },
     [35, 70, 100, 55, 25].map((v, i) => h("span", { style: { "--v": `${v}%`, "--i": i } }))
@@ -243,9 +273,12 @@ function mountAbout(root) {
     ["wordle", t("wordle.name")],
     ["scratchreveal", t("scratch.name")],
     ["eggreveal", t("egg.name")],
+    ["memoryreveal", t("memory.name")],
     ["wordsearch", t("words.name")],
+    ["blurreveal", t("blur.name")],
     ["nametournament", t("tour.name")],
     ["babypool", t("pool.name")],
+    ["mylinks", t("links.page")],
     ["about", t("about")]
   ];
   document.title = `${t("about")} · Baby Roulette`;
@@ -294,6 +327,8 @@ document.getElementById("year").textContent = new Date().getFullYear();
 initLang();
 translateShell();
 render();
+// Les copies des liens enregistrés sont relues (et réparées si besoin) ; l’accueil se met à jour ensuite
+initStore().then(() => { if (parseHash().path === "" && !view.querySelector(".saved-banner") && savedCount()) render(); });
 window.addEventListener("hashchange", render);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {

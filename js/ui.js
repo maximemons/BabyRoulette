@@ -2,6 +2,7 @@
 
 import { t } from "./i18n.js";
 import { copyText, canShare, shareLink } from "./share.js";
+import { saveLinks } from "./store.js";
 
 /* ---------------------------------------------------- Éléments */
 
@@ -231,13 +232,33 @@ export function clearCreateFlag(route) {
   history.replaceState(null, "", `#/${route}`);
 }
 
-// Fenêtre finale de création : un ou plusieurs liens à envoyer
+// Fenêtre finale de création : un ou plusieurs liens à envoyer.
+// Les liens sont aussi enregistrés sur l’appareil (page « Mes liens »), avant même l’ouverture de la fenêtre.
 export function showLinks(links, shareTitle) {
-  return openSheet({
+  const saving = saveLinks(links, shareTitle);
+  const note = h("p", { class: "saved-note", role: "status" }, t("links.saving"));
+  const sheet = openSheet({
     title: t("shareTitle"),
     tone: "success",
-    content: h("div", { class: "links" }, links.map(l => linkBox(l.url, { label: l.label, shareTitle })))
+    content: h("div", { class: "links" },
+      links.map(l => linkBox(l.url, { label: l.label, shareTitle })),
+      note
+    )
   });
+  saving
+    .then(({ local, idb }) => {
+      if (local || idb) {
+        note.replaceChildren(t("links.saved"), " ", h("a", { href: "#/my-links" }, t("links.page")));
+      } else {
+        note.classList.add("is-warning");
+        note.textContent = t("links.notSaved");
+      }
+    })
+    .catch(() => {
+      note.classList.add("is-warning");
+      note.textContent = t("links.notSaved");
+    });
+  return sheet;
 }
 
 export function fieldset(legend, content) {
