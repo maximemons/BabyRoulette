@@ -45,19 +45,19 @@ const NOT_FOUND = { name: "notfound", page: null, mount: mountNotFound };
 // Jeux de l’accueil, rangés par catégorie : sexe, prénom, tournoi (jeux où toute la famille vote)
 const CATEGORIES = [
   { id: "gender", games: [
+    { route: "wheel-reveal", key: "wheel", color: "blue", art: artWheel },
     { route: "gender-reveal", key: "slot", color: "pink", art: artSlot },
     { route: "scratch-reveal", key: "scratch", color: "blue", art: artScratch },
     { route: "egg-reveal", key: "egg", color: "butter", art: artEgg },
     { route: "memory-reveal", key: "memory", color: "mint", art: artMemory },
-    { route: "cup-reveal", key: "cups", color: "pink", art: artCups },
-    { route: "wheel-reveal", key: "wheel", color: "blue", art: artWheel }
+    { route: "cup-reveal", key: "cups", color: "pink", art: artCups }
   ] },
   { id: "name", games: [
+    { route: "wheel-name", key: "wheelname", color: "mint", art: artNameWheel },
     { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
     { route: "word-search", key: "words", color: "mint", art: artWords },
     { route: "blur-reveal", key: "blur", color: "pink", art: artBlur },
-    { route: "anagram-reveal", key: "anagram", color: "butter", art: artAnagram },
-    { route: "wheel-name", key: "wheelname", color: "mint", art: artNameWheel }
+    { route: "anagram-reveal", key: "anagram", color: "butter", art: artAnagram }
   ] },
   { id: "tour", games: [
     { route: "name-tournament", key: "tour", color: "butter", art: artTournament },
@@ -145,8 +145,7 @@ function mountHome(root) {
       h("p", { class: "hero-lead" }, t("tagline"))
     ),
 
-    savedBanner(),
-    gamesSection(),
+    ...[savedBanner(), gamesSection()].filter(Boolean),
 
     h("section", { class: "home-section", "aria-labelledby": "how-title" },
       h("h2", { class: "section-title", id: "how-title" }, t("howTitle")),

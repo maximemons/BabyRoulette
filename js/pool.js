@@ -183,7 +183,7 @@ function mountPlay(root, cfg, title, params) {
   function showResults(picks, fresh) {
     const view = resultsView({ cfg, items, due, picks, demo });
     stage.replaceChildren(
-      fresh ? null : h("p", { class: "notice" }, t("pool.already")),
+      ...(fresh ? [] : [h("p", { class: "notice" }, t("pool.already"))]),
       view.el
     );
     if (fresh && !demo) confetti({ count: 90 });

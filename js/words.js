@@ -149,10 +149,10 @@ function play(host, ctx) {
     ),
     h("div", { class: "ws-board" }, board),
     h("p", { class: "game-help" }, t("words.help")),
-    toFind.length ? h("div", { class: "ws-words" },
+    ...(toFind.length ? [h("div", { class: "ws-words" },
       h("p", { class: "ws-label" }, t("words.toFind")),
       h("ul", { class: "ws-list" }, Object.values(chips))
-    ) : null,
+    )] : []),
     hintBtn
   );
 
