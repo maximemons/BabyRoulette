@@ -120,7 +120,7 @@ export function mountGender(root, { params, route, kind, nameKey, titleKey, help
 
 /* ---------------------------------------------------- Création */
 
-function palettePicker(name) {
+export function palettePicker(name) {
   let value = "classic";
   const el = h("div", { class: "palettes" },
     PALETTE_IDS.map(id => h("label", { class: "palette-opt", "data-palette": id },

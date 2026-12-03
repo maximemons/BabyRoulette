@@ -1,7 +1,7 @@
 /* Baby Roulette : navigation, en-tête, accueil, à propos, page introuvable */
 
 import { t, lang, setLang, LANGS, LANG_NAMES, NAMES } from "./i18n.js";
-import { h, closeAllSheets } from "./ui.js";
+import { h, svg, closeAllSheets } from "./ui.js";
 import { addView, getViews } from "./counter.js";
 import * as slot from "./slot.js";
 import * as wordle from "./wordle.js";
@@ -14,6 +14,11 @@ import * as memory from "./memory.js";
 import * as blur from "./blur.js";
 import * as cups from "./cups.js";
 import * as anagram from "./anagram.js";
+import * as bottle from "./bottle.js";
+import * as advice from "./advice.js";
+import * as announce from "./announce.js";
+import * as birthcard from "./birthcard.js";
+import { bottleSvg } from "./bottle.js";
 import { mountGenderWheel, mountNameWheel } from "./wheel.js";
 import * as mylinks from "./mylinks.js";
 import { init as initStore, count as savedCount } from "./store.js";
@@ -37,12 +42,17 @@ const ROUTES = {
   "wheel-reveal": { name: "wheel", page: "wheelreveal", mount: mountGenderWheel },
   "anagram-reveal": { name: "anagram", page: "anagramreveal", mount: anagram.mount },
   "wheel-name": { name: "wheelname", page: "wheelname", mount: mountNameWheel },
+  "bottle-reveal": { name: "bottle", page: "bottlereveal", mount: bottle.mount },
+  "advice-wall": { name: "advice", page: "advicewall", mount: advice.mount },
+  "announce": { name: "announce", page: "announce", mount: announce.mount },
+  "birth-card": { name: "birthcard", page: "birthcard", mount: birthcard.mount },
   "my-links": { name: "mylinks", page: "mylinks", mount: mylinks.mount },
   "about": { name: "about", page: "about", mount: mountAbout }
 };
 const NOT_FOUND = { name: "notfound", page: null, mount: mountNotFound };
 
-// Jeux de l’accueil, rangés par catégorie : genre, prénom, tournoi (jeux où toute la famille vote)
+// Jeux de l’accueil, rangés par catégorie : genre, prénom, tournoi (jeux où toute la famille participe),
+// annonce (un message ou un faire-part à envoyer)
 const CATEGORIES = [
   { id: "gender", games: [
     { route: "wheel-reveal", key: "wheel", color: "blue", art: artWheel },
@@ -57,11 +67,17 @@ const CATEGORIES = [
     { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
     { route: "word-search", key: "words", color: "mint", art: artWords },
     { route: "blur-reveal", key: "blur", color: "pink", art: artBlur },
-    { route: "anagram-reveal", key: "anagram", color: "butter", art: artAnagram }
+    { route: "anagram-reveal", key: "anagram", color: "butter", art: artAnagram },
+    { route: "bottle-reveal", key: "bottle", color: "pink", art: artBottle }
   ] },
   { id: "tour", games: [
     { route: "name-tournament", key: "tour", color: "butter", art: artTournament },
-    { route: "baby-pool", key: "pool", color: "pink", art: artPool }
+    { route: "baby-pool", key: "pool", color: "pink", art: artPool },
+    { route: "advice-wall", key: "advice", color: "mint", art: artAdvice }
+  ] },
+  { id: "ann", games: [
+    { route: "announce", key: "ann", color: "blue", art: artAnnounce },
+    { route: "birth-card", key: "bc", color: "pink", art: artBirthCard }
   ] }
 ];
 const CAT_KEY = "br-home-cat";
@@ -285,6 +301,24 @@ function artAnagram() {
   return h("div", { class: "art art-anagram" }, mixed.map((l, i) => h("span", { style: { "--i": i } }, l)));
 }
 
+function artBottle() {
+  const stage = h("div", { class: "bottle-stage" });
+  stage.append(svg(bottleSvg("home"), "bottle-art"));
+  return h("div", { class: "art art-bottle", "aria-hidden": "true" }, stage);
+}
+
+function artAdvice() {
+  return h("div", { class: "art art-advice" }, h("span", null, "💡"), h("span", null, "💕"), h("span", null, "🍼"));
+}
+
+function artAnnounce() {
+  return h("div", { class: "art art-ann" }, h("span", null, "💌"));
+}
+
+function artBirthCard() {
+  return h("div", { class: "art art-bc" }, h("i"), h("span", null, "🐣"), h("b"));
+}
+
 function artPool() {
   return h("div", { class: "art art-pool" },
     [35, 70, 100, 55, 25].map((v, i) => h("span", { style: { "--v": `${v}%`, "--i": i } }))
@@ -310,8 +344,12 @@ function mountAbout(root) {
     ["wheelreveal", t("wheel.name")],
     ["anagramreveal", t("anagram.name")],
     ["wheelname", t("wheelname.name")],
+    ["bottlereveal", t("bottle.name")],
     ["nametournament", t("tour.name")],
     ["babypool", t("pool.name")],
+    ["advicewall", t("advice.name")],
+    ["announce", t("ann.name")],
+    ["birthcard", t("bc.name")],
     ["mylinks", t("links.page")],
     ["about", t("about")]
   ];

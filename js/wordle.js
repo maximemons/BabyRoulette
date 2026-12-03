@@ -13,8 +13,8 @@ import {
 const ROUTE = "name-reveal";
 const MAX_TRIES = 6;
 const MAX_LENGTH = 20;
-const KB_KEY = "br-keyboard";
-const LAYOUTS = {
+export const KB_KEY = "br-keyboard";
+export const LAYOUTS = {
   azerty: ["azertyuiop", "qsdfghjklm", "wxcvbn"],
   qwerty: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 };

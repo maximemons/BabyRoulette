@@ -60,7 +60,7 @@ function cleanItem(raw) {
       return url ? { url, role: ["play", "results", "admin", "tv"].includes(l.role) ? l.role : roleOf(url) } : null;
     })
     .filter(Boolean)
-    .slice(0, 5);
+    .slice(0, 12);
   if (!links.length) return null;
   const created = Number(raw.created);
   return {

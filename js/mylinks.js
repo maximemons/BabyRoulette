@@ -18,8 +18,15 @@ const GAME_KEYS = {
   "cup-reveal": "cups.name",
   "wheel-reveal": "wheel.name",
   "anagram-reveal": "anagram.name",
-  "wheel-name": "wheelname.name"
+  "wheel-name": "wheelname.name",
+  "bottle-reveal": "bottle.name",
+  "advice-wall": "advice.name",
+  "announce": "ann.name",
+  "birth-card": "bc.name"
 };
+
+// Mur de conseils : le lien du créateur sert à retirer des conseils, pas à saisir des réponses
+const roleLabel = (route, role) => (route === "advice-wall" && role === "admin" ? "links.roleModerate" : ROLE_KEYS[role] || "links.rolePlay");
 
 const ROLE_KEYS = { play: "links.rolePlay", results: "links.roleResults", admin: "links.roleAdmin", tv: "links.roleTv" };
 
@@ -71,7 +78,7 @@ export function mount(root) {
           ),
           h("button", { class: "link-btn my-link-delete", type: "button", onclick: () => confirmDelete(item) }, t("links.delete"))
         ),
-        item.links.map(l => linkBox(l.url, { label: t(ROLE_KEYS[l.role] || "links.rolePlay"), shareTitle: item.title }))
+        item.links.map(l => linkBox(l.url, { label: t(roleLabel(item.route, l.role)), shareTitle: item.title }))
       );
     }));
   }

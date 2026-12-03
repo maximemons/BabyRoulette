@@ -6,7 +6,7 @@ Site : [www.baby-roulette.com](https://www.baby-roulette.com)
 
 ## Les jeux
 
-L’accueil range les jeux en trois catégories, avec des filtres (Tous, Genre, Prénom, Tournoi) dont le choix est mémorisé.
+L’accueil range les jeux en quatre catégories, avec des filtres (Tous, Genre, Prénom, Tournoi, Annonce) dont le choix est mémorisé.
 
 ### Genre
 
@@ -89,6 +89,13 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Genre, 
 - Le vrai prénom est sur une roue au milieu d’autres (jusqu’à 15), choisis par le créateur ou, à défaut, des prénoms courants de sa langue (écrits dans le lien).
 - La roue ralentit, s’arrête presque sur un autre prénom, puis bascule sur le bon.
 
+#### Le biberon
+
+- Un pendu tout doux : on propose des lettres pour deviner le prénom. Chaque lettre ratée remplit un peu le biberon (il a une petite tête qui s’inquiète de plus en plus).
+- Au 7ᵉ raté, le biberon est plein et déborde : c’est perdu. La première lettre est donnée, partout où elle apparaît.
+- Accents ignorés, tirets, espaces et apostrophes affichés d’office. Clavier à l’écran AZERTY ou QWERTY (même choix mémorisé que Motus) et clavier physique.
+- Mêmes réglages que Motus, dont la révélation après échec.
+
 ### Tournoi
 
 #### Tournoi de prénoms
@@ -106,7 +113,32 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Genre, 
 - Jumeaux, triplés… : la date est commune, les autres questions sont posées pour chaque bébé.
 - Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats et saisir les vraies réponses après la naissance. Chaque joueur voit alors son score.
 
-### Diffusion sur grand écran (tournoi, pronostics)
+#### Mur de conseils
+
+- Chacun épingle un conseil, une astuce ou un petit mot pour les futurs parents (texte, prénom facultatif, couleur du post-it).
+- Pas de « une seule participation » ici : on peut revenir et en déposer autant qu’on veut. Ses propres conseils sont marqués « Ton conseil » et peuvent être retirés.
+- Le mur se met à jour tout seul (toutes les 30 s) ; les plus récents en tête, « Voir les plus anciens » pour remonter.
+- Le créateur reçoit un lien pour jouer, un lien pour modérer (bouton « Retirer » sur chaque conseil) et, au choix, un lien grand écran (idéal pour une baby shower).
+- Stockage : voir « Compteurs » plus bas. Les conseils déjà lus sont gardés sur l’appareil, seul leur en-tête est relu.
+
+### Annonce
+
+Ces deux jeux n’utilisent aucun serveur : tout est dans le lien.
+
+#### Message surprise
+
+- Un message personnalisé (« Tu vas être mamie ! », « Veux-tu être le parrain ? »…) caché au choix :
+  - dans une **carte à déplier** (on l’ouvre d’un tap) ;
+  - sous un **flou** : on tapote ou on secoue le téléphone (comme l’œuf), le message devient net en 8 coups ;
+  - dans une **bulle de savon** : on la touche 3 fois, ou on souffle dans le micro (bouton « Souffler dans le micro », niveau affiché). Le texte d’aide s’adapte à l’appareil (tactile ou non, micro disponible ou non).
+- À la création : un lien par destinataire (« Pour qui ? » + message), des idées de messages en un tap, un petit mot en plus, une signature, un emoji et une palette de couleurs.
+
+#### Faire-part
+
+- Une enveloppe qu’on ouvre d’un tap : le rabat se soulève, la carte sort, puis le prénom tombe lettre par lettre et les détails apparaissent un à un.
+- Prénom(s), date, heure, poids, taille, lieu, parents, phrase d’annonce, petit mot de la fin, emoji, palette. Tout est facultatif sauf le prénom.
+
+### Diffusion sur grand écran (tournoi, pronostics, mur de conseils)
 
 - Case « Diffusion sur grand écran » à la création : un lien de plus, à ouvrir sur une télé ou un ordinateur. Le bouton « Diffuser sur grand écran » de la page des résultats y mène aussi.
 - `&tv=1` : en-tête et pied de page masqués, textes en grand, bébés côte à côte, actualisation toutes les 15 s, heure de la dernière mise à jour, bouton plein écran, écran gardé allumé (Wake Lock). Le lien grand écran ne donne pas accès à la saisie des vraies réponses.
@@ -160,6 +192,10 @@ Toute la configuration d’un jeu tient dans le lien : aucun compte, aucune base
 | La roue | `#/wheel-reveal` | `k: "wheel"`, `g`, `t`, `b` / `f`, `s` |
 | Anagramme | `#/anagram-reveal` | `k: "anagram"`, `n`, `t`, `s` |
 | Roue des prénoms | `#/wheel-name` | `k: "wheelname"`, `n`, `w` autres prénoms de la roue, `t`, `s` |
+| Le biberon | `#/bottle-reveal` | `k: "bottle"`, `n`, `t`, `s`, `x`, `a` |
+| Mur de conseils | `#/advice-wall` | `k: "advice"`, `t`, `m` question posée, `u` identifiant ; `&result=1&a=<code>` pour modérer, `&result=1&tv=1` pour le grand écran |
+| Message surprise | `#/announce` | `k: "msg"`, `o` destinataire, `m` message, `s` petit mot, `w` signature, `e` emoji, `v` (`card`, `blur`, `bubble`), `p` palette |
+| Faire-part | `#/birth-card` | `k: "card"`, `n` prénom(s), `d` date (AAAA-MM-JJ), `h` heure (HH:MM), `w` poids (g), `l` taille (cm), `c` lieu, `f` parents, `m` phrase d’annonce, `x` mot de la fin, `e` emoji, `p` palette |
 
 Champs communs : `g` et `n` peuvent être des tableaux (plusieurs bébés), `y` message entre deux bébés, `p` palette des jeux du genre (`sage`, `sun`, `sea` ; absente = bleu et rose). Le tournoi accepte `n` en liste de listes (une par bébé) et `&tv=1` sur le lien des résultats.
 
@@ -174,13 +210,19 @@ babyrouletteviews                  vues au total
 babyrouletteviews<page>            vues par page (index, genderreveal, scratchreveal, eggreveal, memoryreveal,
                                    wordle, wordsearch, blurreveal, nametournament, babypool,
                                    cupreveal, wheelreveal, anagramreveal, wheelname,
+                                   bottlereveal, advicewall, announce, birthcard,
                                    mylinks, about)
 <identifiant du tournoi><prénom>   votes d’un prénom (bébé 1)
 <identifiant>b<i>-<prénom>         votes d’un prénom pour le bébé n° i+1 (jumeaux…)
 <identifiant><question><tranche>   pronostics d’une tranche (ex. …weight2 ; bébé 2 : …weightb12)
 <identifiant>real<question>        vraie réponse : numéro de la tranche + 1 (0 = pas encore)
-<identifiant>admin                 code du lien du créateur des pronostics
+<identifiant>admin                 code du lien du créateur (pronostics, mur de conseils)
+<identifiant>n                     mur de conseils : nombre de conseils déposés
+<identifiant>c<i>_<k>              mur de conseils : morceau k du conseil i
+<identifiant>h<i>                  mur de conseils : en-tête du conseil i (0 = retiré)
 ```
+
+Le compteur ne garde que des nombres : pour le mur de conseils, chaque conseil (texte, prénom, couleur) est écrit en UTF-8 puis découpé en morceaux de 7 octets, chacun rangé comme un nombre (`js/advice.js`). Chaque conseil réserve son numéro avec `hit` (pas de collision entre deux personnes), les morceaux sont écrits avant l’en-tête (longueur × 2³² + somme de contrôle) : un conseil incomplet ou abîmé n’est jamais affiché.
 
 Les statistiques sont visibles sur `#/about`.
 
@@ -221,6 +263,11 @@ js/wheel.js           roue (genre et prénom)
 js/anagram.js         anagramme
 js/multi.js           jumeaux, triplés… : manches, récapitulatif, champs de création
 js/played.js          « déjà joué sur cet appareil » (tournoi, pronostics)
+js/bottle.js          le biberon (pendu)
+js/advice.js          mur de conseils
+js/announce.js        message surprise (carte, flou, bulle de savon)
+js/birthcard.js       faire-part
+js/shake.js           secousses du téléphone (message flou)
 js/tv.js              diffusion sur grand écran
 js/store.js           liens créés gardés sur l’appareil (3 copies, export / import)
 js/mylinks.js         page « Mes liens »

@@ -28,3 +28,15 @@ export function addView(page) {
 }
 
 export const getViews = page => get(VIEWS + (page || ""));
+
+/* Valeurs entières exactes (jusqu’à 2^63), lues et écrites en texte : res.json() arrondirait au-delà de 2^53.
+   Sert au mur de conseils, qui range ses textes dans des compteurs (voir advice.js). */
+export async function getExact(id) {
+  const res = await fetch(API + `get/${key(id)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const m = (await res.text()).match(/"value"\s*:\s*"?(-?\d+)/);
+  if (!m) throw new Error("bad value");
+  return m[1];
+}
+
+export const setExact = (id, digits) => call(`set/${key(id)}?value=${/^\d+$/.test(String(digits)) ? digits : 0}`);
