@@ -1,24 +1,26 @@
 /* Baby Roulette : carte à gratter (révélation du sexe)
-   Données du lien : { k: "scratch", g, t, b, f, s } (voir reveal.js) */
+   Données du lien : { k: "scratch", g, t, b, f, s, y, p } (voir reveal.js) */
 
 import { t } from "./i18n.js";
-import { h, demoBanner, brokenNotice, madeWith, clearCreateFlag, shuffle } from "./ui.js";
+import { h, shuffle } from "./ui.js";
 import { confetti } from "./effects.js";
-import { readGenderConfig, genderSetup, openGenderCreator } from "./reveal.js";
+import { mountGender } from "./reveal.js";
 
 const ROUTE = "scratch-reveal";
 const KIND = "scratch";
 const DONE_AT = 0.55;       // part grattée à partir de laquelle la carte se dévoile d’elle-même
 
-export const creator = () => openGenderCreator({ route: ROUTE, kind: KIND, nameKey: "scratch.name", titleKey: "scratch.title" });
-
 export function mount(root, { params }) {
-  const cfg = readGenderConfig(params, KIND);
-  const g = genderSetup(cfg, "scratch.title");
-  document.title = g.title;
+  return mountGender(root, {
+    params, route: ROUTE, kind: KIND, nameKey: "scratch.name", titleKey: "scratch.title",
+    helpKey: "scratch.help", cls: "scratch", play
+  });
+}
 
+// Une carte (une manche : un bébé)
+function play(host, g, baby, onDone) {
   // En démo, pas de réponse : un symbole de chaque et un point d’interrogation
-  const symbols = g.demo ? shuffle([g.boy, g.girl, "?"]) : [g.answer, g.answer, g.answer];
+  const symbols = g.demo ? shuffle([g.boy, g.girl, "?"]) : [baby.answer, baby.answer, baby.answer];
 
   const canvas = h("canvas", { class: "scratch-coat", role: "img", "aria-label": t("scratch.aria") });
   const card = h("div", { class: "scratch-card" },
@@ -28,22 +30,7 @@ export function mount(root, { params }) {
   const result = h("p", { class: "slot-result", "aria-live": "polite" });
   const revealBtn = h("button", { class: "link-btn", type: "button", onclick: () => finish() }, t("scratch.revealAll"));
 
-  root.append(
-    h("section", { class: "game game--scratch" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, g.title),
-      h("p", { class: "game-help" }, t("scratch.help")),
-      card,
-      revealBtn,
-      result,
-      g.demo ? demoBanner(creator) : madeWith()
-    )
-  );
-
-  if (g.demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    creator();
-  }
+  host.append(card, revealBtn, result);
 
   /* -------------------------------------------- Couche à gratter */
 
@@ -154,8 +141,9 @@ export function mount(root, { params }) {
       return;
     }
     result.classList.add("is-win");
-    result.textContent = g.success;
-    confetti({ colors: g.colors });
+    result.textContent = baby.message;
+    confetti({ colors: baby.colors });
+    onDone();
   }
 
   return () => ro.disconnect();

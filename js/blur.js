@@ -2,17 +2,17 @@
    Le prénom est affiché très flou ; chaque mauvaise réponse le rend un peu plus net.
    Après deux erreurs, on voit le nombre de lettres ; après quatre, la première lettre.
    Le prénom est dessiné dans un canevas (jamais dans le texte de la page), pour ne pas se lire au lecteur d’écran ni se copier.
-   Données du lien : { k: "blur", n: prénom, t: titre, s: message de réussite,
-                       x: message d’échec, a: révélation après échec (vide = aucune) } */
+   Données du lien : { k: "blur", n: prénom (ou tableau : jumeaux…), t: titre, s: message de réussite,
+                       x: message d’échec, a: révélation après échec (vide = aucune), y: message entre deux bébés } */
 
-import { t, lang, NAMES } from "./i18n.js";
-import {
-  h, button, field, input, valueOr, openSheet, showLinks, toast,
-  demoBanner, brokenNotice, madeWith, clearCreateFlag, wait
-} from "./ui.js";
+import { t } from "./i18n.js";
+import { h, button, field, input, valueOr, openSheet, showLinks, toast, wait } from "./ui.js";
 import { readParams, gameLink } from "./share.js";
 import { confetti, puff } from "./effects.js";
 import { normalize } from "./wordle.js";
+import {
+  asList, packList, multiFields, namesBlock, mountNames, nameSuccess, revealSheet, failSheet, demoEndSheet
+} from "./multi.js";
 
 const ROUTE = "blur-reveal";
 const KIND = "blur";
@@ -28,7 +28,8 @@ const letters = text => normalize(text).replace(/[^a-z]/g, "");
 function readConfig(params) {
   const { data, legacy, broken } = readParams(params);
   if (data && data.k === KIND && data.n) {
-    return { shared: true, name: data.n, title: data.t, success: data.s, fail: data.x, anyway: data.a || "" };
+    const names = asList(data.n).map(n => String(n).slice(0, MAX_LENGTH));
+    if (names.length) return { shared: true, names, title: data.t, success: data.s, fail: data.x, anyway: data.a || "", between: data.y };
   }
   if (data || legacy || broken) return { broken: true };
   return { shared: false };
@@ -36,12 +37,15 @@ function readConfig(params) {
 
 export function mount(root, { params }) {
   const cfg = readConfig(params);
-  const demo = !cfg.shared;
-  const list = NAMES[lang()] || NAMES.en;
-  const name = demo ? list[Math.floor(Math.random() * list.length)] : String(cfg.name).slice(0, MAX_LENGTH);
+  return mountNames(root, {
+    params, cfg, route: ROUTE, cls: "blur", titleKey: "blur.title", helpKey: "blur.help", creator: openCreator, play
+  });
+}
+
+// Un prénom flou (une manche : un prénom)
+function play(host, ctx) {
+  const { cfg, demo, name } = ctx;
   const target = letters(name);
-  const title = cfg.title || t("blur.title");
-  document.title = title;
 
   let misses = 0, over = false, alive = true;
   const tried = new Set();
@@ -61,26 +65,8 @@ export function mount(root, { params }) {
   const submitBtn = button(t("wordle.enter"), { variant: "primary", type: "submit" });
   const form = h("form", { class: "blur-form", onsubmit: e => { e.preventDefault(); submit(); } }, guess, submitBtn);
 
-  root.append(
-    h("section", { class: "game game--blur" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, title),
-      h("p", { class: "game-help" }, t("blur.help")),
-      frame,
-      tries,
-      hints,
-      form,
-      guesses,
-      demo ? demoBanner(openCreator) : madeWith()
-    )
-  );
-
+  host.append(frame, tries, hints, form, guesses);
   paint();
-
-  if (demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    openCreator();
-  }
 
   /* -------------------------------------------- Dessin du prénom */
 
@@ -182,37 +168,11 @@ export function mount(root, { params }) {
     await wait(won ? 1300 : 900);
     if (!alive) return;
 
-    if (demo) return demoEnd(won);
+    if (demo) return demoEndSheet(ctx.creator, won ? t("words.demoEndTitle") : t("blur.demoLost") + name);
 
-    if (won) {
-      openSheet({
-        title: cfg.success || t("wordle.fSuccessPh") + name,
-        tone: "success",
-        content: h("p", { class: "reveal-name" }, name)
-      });
-      return;
-    }
-    const sheet = openSheet({
-      title: cfg.fail || t("wordle.fFailPh"),
-      content: null,
-      actions: cfg.anyway ? [button(t("continue"), { variant: "primary", onclick: revealAnyway })] : []
-    });
-    function revealAnyway() {
-      sheet.close(true);
-      openSheet({ title: cfg.anyway, tone: "success", content: h("p", { class: "reveal-name" }, name) });
-      confetti();
-    }
-  }
-
-  function demoEnd(won) {
-    const sheet = openSheet({
-      title: won ? t("words.demoEndTitle") : t("blur.demoLost") + name,
-      content: h("p", { class: "sheet-lead" }, t("wordle.demoEndText")),
-      actions: [
-        button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
-        button(t("createYours"), { variant: "primary", icon: "plus", onclick: () => { sheet.close(true); openCreator(); } })
-      ]
-    });
+    const end = { name, onDone: ctx.done, more: ctx.more, last: ctx.last };
+    if (won) revealSheet({ title: nameSuccess(cfg, name, ctx.total), ...end });
+    else failSheet({ fail: cfg.fail || t("wordle.fFailPh"), anyway: cfg.anyway, ...end });
   }
 
   return () => {
@@ -227,40 +187,37 @@ export function mount(root, { params }) {
 
 function openCreator() {
   const title = input({ placeholder: t("blur.title"), maxlength: 60 });
-  const name = input({ maxlength: MAX_LENGTH, autocapitalize: "words", required: true });
   const success = input({ placeholder: t("wordle.fSuccessPh"), maxlength: 120 });
   const fail = input({ placeholder: t("wordle.fFailPh"), maxlength: 120 });
   const anyway = input({ placeholder: t("wordle.fAnywayPh"), maxlength: 120 });
   const reveal = h("input", { type: "checkbox", checked: true, onchange: () => { anyway.disabled = !reveal.checked; } });
-  const nameField = field(t("wordle.fName"), name);
-  const error = h("p", { class: "field-error", role: "alert" });
-  nameField.append(error);
 
-  name.addEventListener("input", () => {
-    const n = name.value.trim();
-    success.placeholder = t("wordle.fSuccessPh") + n;
-    anyway.placeholder = t("wordle.fAnywayPh") + n;
-    if (error.textContent) validate();
+  const names = namesBlock({
+    maxlength: MAX_LENGTH,
+    check: v => (letters(v).length >= 2 ? "" : (v.trim() ? t("wordle.nameShort") : t("required"))),
+    onInput: placeholders
   });
+  const multi = multiFields(count => { names.setCount(count); placeholders(); });
 
-  function validate() {
-    const ok = letters(name.value).length >= 2;
-    error.textContent = ok ? "" : (name.value.trim() ? t("wordle.nameShort") : t("required"));
-    name.setAttribute("aria-invalid", ok ? "false" : "true");
-    return ok;
+  function placeholders() {
+    const n = names.values()[0] || "";
+    success.placeholder = multi.count > 1 ? t("multi.successPh") : t("wordle.fSuccessPh") + n;
+    anyway.placeholder = multi.count > 1 ? t("multi.anywayPh") : t("wordle.fAnywayPh") + n;
   }
 
   const sheet = openSheet({
     title: t("blur.name"),
     content: h("div", { class: "form" },
       field(t("wordle.fTitle"), title),
-      nameField,
+      multi.countField,
+      names.el,
       field(t("wordle.fSuccess"), success),
       field(t("wordle.fFail"), fail),
       h("div", { class: "field" },
         h("label", { class: "check" }, reveal, h("span", null, t("wordle.fAnyway"))),
         anyway
-      )
+      ),
+      multi.betweenField
     ),
     actions: [
       button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
@@ -269,14 +226,15 @@ function openCreator() {
   });
 
   function submit() {
-    if (!validate()) { name.focus(); return; }
+    if (!names.validate()) return;
     const data = {
       k: KIND,
-      n: name.value.trim(),
+      n: packList(names.values()),
       t: valueOr(title),
       s: valueOr(success),
       x: valueOr(fail),
-      a: reveal.checked ? valueOr(anyway) : ""
+      a: reveal.checked ? valueOr(anyway) : "",
+      ...multi.extra()
     };
     sheet.close(true);
     showLinks([{ url: gameLink(ROUTE, data) }], data.t);

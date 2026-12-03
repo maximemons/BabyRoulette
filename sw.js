@@ -2,7 +2,7 @@
 // Réseau d'abord (les mises à jour arrivent tout de suite), copie locale si le réseau manque.
 // Les compteurs (votes, vues) ne passent jamais par le cache.
 
-const CACHE = "baby-roulette-v5";
+const CACHE = "baby-roulette-v6";
 const SHELL = [
   "./",
   "./index.html",
@@ -25,6 +25,12 @@ const SHELL = [
   "./js/blur.js",
   "./js/store.js",
   "./js/mylinks.js",
+  "./js/multi.js",
+  "./js/played.js",
+  "./js/tv.js",
+  "./js/cups.js",
+  "./js/wheel.js",
+  "./js/anagram.js",
   "./favicon.svg",
   "./manifest.webmanifest",
   "./icons/icon-192.png"

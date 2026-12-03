@@ -2,10 +2,13 @@
    Chacun parie (sexe, date, poids, taille, cheveux) ; les réponses sont comptées par tranche
    sur countapi, comme les votes du tournoi. Après la naissance, le créateur saisit les vraies
    réponses depuis son lien à lui, et tout le monde voit qui avait vu juste.
-   Données du lien : { k: "pool", t: titre, q: [questions], d: terme "AAAA-MM-JJ", u: identifiant }
-   « &result=1 » : page des résultats ; « &a=<code> » en plus : saisie des vraies réponses.
+   Données du lien : { k: "pool", t: titre, q: [questions], d: terme "AAAA-MM-JJ", u: identifiant,
+                       c: nombre de bébés (absent = 1) }
+   « &result=1 » : page des résultats ; « &a=<code> » en plus : saisie des vraies réponses ;
+   « &tv=1 » : diffusion sur grand écran.
+   Jumeaux, triplés… : la date est commune, les autres questions sont posées pour chaque bébé.
    Compteurs : <u><question><tranche> (votes), <u>real<question> (vraie tranche + 1, 0 = pas encore),
-   <u>admin (code du lien du créateur). */
+   <u>admin (code du lien du créateur). Pour le bébé n° i > 1, la question s’écrit <question>b<i-1> (ex. weightb1). */
 
 import { t, lang } from "./i18n.js";
 import {
@@ -15,6 +18,9 @@ import {
 import { readParams, gameLink } from "./share.js";
 import { hit, get, set } from "./counter.js";
 import { confetti } from "./effects.js";
+import { MAX_BABIES, babyLabel, multiFields } from "./multi.js";
+import { loadPlayed, savePlayed } from "./played.js";
+import { isTv, startTv, tvButton } from "./tv.js";
 
 const ROUTE = "baby-pool";
 const ORDER = ["sex", "date", "weight", "height", "hair"];
@@ -51,23 +57,43 @@ function dueLabel(iso) {
   return date.toLocaleDateString(lang(), { day: "numeric", month: "long", year: "numeric" });
 }
 
-function questionTitle(q, due) {
-  const title = t(`pool.q.${q}`);
-  return q === "date" && due ? { title, sub: `${t("pool.dueOn")} ${dueLabel(due)}` } : { title, sub: "" };
+// Questions posées : une par question pour un seul bébé ; pour plusieurs, la date une fois, le reste par bébé
+function itemsFor(questions, count) {
+  if (count <= 1) return questions.map(q => ({ q, id: q, baby: -1 }));
+  const items = [];
+  if (questions.includes("date")) items.push({ q: "date", id: "date", baby: -1 });
+  for (let b = 0; b < count; b++) {
+    questions.filter(q => q !== "date").forEach(q => items.push({ q, id: b ? `${q}b${b}` : q, baby: b }));
+  }
+  return items;
 }
 
-function loadPicks(u) {
-  try { return JSON.parse(localStorage.getItem(STORE + u)) || null; } catch { return null; }
+function questionTitle(item, due) {
+  const title = t(`pool.q.${item.q}`);
+  return item.q === "date" && due ? { title, sub: `${t("pool.dueOn")} ${dueLabel(due)}` } : { title, sub: "" };
 }
-function savePicks(u, picks) {
-  try { localStorage.setItem(STORE + u, JSON.stringify(picks)); } catch {}
+
+// Intertitre « Bébé 2 » quand on change de bébé dans une liste de questions
+function withBabyHeads(items, render, cls = "pool-baby") {
+  const out = [];
+  let current = -2;
+  items.forEach(item => {
+    if (item.baby >= 0 && item.baby !== current) out.push(h("h2", { class: cls }, babyLabel(item.baby)));
+    current = item.baby;
+    out.push(render(item));
+  });
+  return out;
 }
+
+const loadPicks = u => loadPlayed(STORE, u);
+const savePicks = (u, picks) => savePlayed(STORE, u, picks, true);
 
 function readConfig(params) {
   const { data, legacy, broken } = readParams(params);
   if (data && data.k === "pool" && data.u && Array.isArray(data.q)) {
     const qs = ORDER.filter(q => data.q.includes(q));
-    if (qs.length) return { shared: true, title: data.t, questions: qs, due: data.d || "", uuid: String(data.u) };
+    const count = Math.min(MAX_BABIES, Math.max(1, Number(data.c) || 1));
+    if (qs.length) return { shared: true, title: data.t, questions: qs, due: data.d || "", uuid: String(data.u), count, raw: data };
   }
   if (data || legacy || broken) return { broken: true };
   return { shared: false };
@@ -77,7 +103,7 @@ export function mount(root, { params }) {
   const cfg = readConfig(params);
   const title = cfg.title || t("pool.title");
   document.title = title;
-  if (cfg.shared && params.has("result")) return mountResults(root, cfg, title, params.get("a"));
+  if (cfg.shared && params.has("result")) return mountResults(root, cfg, title, params.get("a"), isTv(params));
   return mountPlay(root, cfg, title, params);
 }
 
@@ -87,7 +113,7 @@ export function mount(root, { params }) {
 
 function mountPlay(root, cfg, title, params) {
   const demo = !cfg.shared;
-  const questions = demo ? ORDER : cfg.questions;
+  const items = demo ? itemsFor(ORDER, 1) : itemsFor(cfg.questions, cfg.count);
   const due = demo ? demoDue() : cfg.due;
   const stage = h("div", { class: "pool-stage" });
   let alive = true;
@@ -113,15 +139,15 @@ function mountPlay(root, cfg, title, params) {
   function showForm() {
     const picks = {};
     const error = h("p", { class: "field-error", role: "alert" });
-    const cards = questions.map(q => {
-      const { title: qt, sub } = questionTitle(q, due);
-      const def = QUESTIONS[q];
+    const cards = withBabyHeads(items, item => {
+      const { title: qt, sub } = questionTitle(item, due);
+      const def = QUESTIONS[item.q];
       return h("fieldset", { class: "pool-card" },
         h("legend", { class: "pool-q" }, qt),
         sub ? h("p", { class: "pool-sub" }, sub) : null,
         h("div", { class: "pool-chips" },
           def.labels().map((label, i) => h("label", { class: `pool-chip${def.colors ? ` pool-chip--${def.colors[i]}` : ""}` },
-            h("input", { type: "radio", name: `pool-${q}`, value: i, onchange: () => { picks[q] = i; error.textContent = ""; } }),
+            h("input", { type: "radio", name: `pool-${item.id}`, value: i, onchange: () => { picks[item.id] = i; error.textContent = ""; } }),
             h("span", null, label)
           ))
         )
@@ -132,16 +158,16 @@ function mountPlay(root, cfg, title, params) {
     stage.replaceChildren(h("p", { class: "game-help" }, t("pool.help")), ...cards, error, submitBtn);
 
     async function submit() {
-      const missing = questions.find(q => picks[q] === undefined);
+      const missing = items.find(item => picks[item.id] === undefined);
       if (missing) {
         error.textContent = t("pool.missing");
-        stage.querySelector(`input[name="pool-${missing}"]`).focus();
+        stage.querySelector(`input[name="pool-${missing.id}"]`).focus();
         return;
       }
       if (demo) { showResults(picks, true); return; }
       submitBtn.disabled = true;
       try {
-        await Promise.all(questions.map(q => hit(voteKey(cfg.uuid, q, picks[q]))));
+        await Promise.all(items.map(item => hit(voteKey(cfg.uuid, item.id, picks[item.id]))));
       } catch {
         submitBtn.disabled = false;
         error.textContent = t("pool.saveError");
@@ -155,7 +181,7 @@ function mountPlay(root, cfg, title, params) {
   }
 
   function showResults(picks, fresh) {
-    const view = resultsView({ cfg, questions, due, picks, demo });
+    const view = resultsView({ cfg, items, due, picks, demo });
     stage.replaceChildren(
       fresh ? null : h("p", { class: "notice" }, t("pool.already")),
       view.el
@@ -176,11 +202,11 @@ function demoDue() {
    Résultats (bloc commun au joueur et au créateur)
    ========================================================= */
 
-function resultsView({ cfg, questions, due, picks, demo, onLoaded }) {
+function resultsView({ cfg, items, due, picks, demo, onLoaded, tv }) {
   const list = h("div", { class: "pool-results" });
   const head = h("div", { class: "results-head" },
     h("h2", { class: "section-title" }, t("pool.results")),
-    demo ? null : button(t("tour.refresh"), { variant: "ghost", icon: "refresh", onclick: () => load() })
+    demo || tv ? null : button(t("tour.refresh"), { variant: "ghost", icon: "refresh", onclick: () => load() })
   );
   const status = h("p", { class: "notice", role: "status" }, demo ? t("pool.demoResults") : "…");
   const count = h("p", { class: "pool-count" });
@@ -190,27 +216,27 @@ function resultsView({ cfg, questions, due, picks, demo, onLoaded }) {
   async function fetchAll() {
     if (demo) {
       const counts = {}, real = {};
-      questions.forEach(q => {
-        counts[q] = Array.from({ length: QUESTIONS[q].size }, () => Math.floor(Math.random() * 7));
-        if (picks && picks[q] !== undefined) counts[q][picks[q]]++;
-        real[q] = -1;
+      items.forEach(({ q, id }) => {
+        counts[id] = Array.from({ length: QUESTIONS[q].size }, () => Math.floor(Math.random() * 7));
+        if (picks && picks[id] !== undefined) counts[id][picks[id]]++;
+        real[id] = -1;
       });
       return { counts, real };
     }
     const jobs = [];
-    questions.forEach(q => {
-      for (let i = 0; i < QUESTIONS[q].size; i++) jobs.push(get(voteKey(cfg.uuid, q, i)));
-      jobs.push(get(realKey(cfg.uuid, q)));
+    items.forEach(({ q, id }) => {
+      for (let i = 0; i < QUESTIONS[q].size; i++) jobs.push(get(voteKey(cfg.uuid, id, i)));
+      jobs.push(get(realKey(cfg.uuid, id)));
     });
     const settled = await Promise.allSettled(jobs);
     if (settled.every(s => s.status === "rejected")) throw new Error("offline");
     const values = settled.map(s => (s.status === "fulfilled" ? s.value : 0));
     const counts = {}, real = {};
     let k = 0;
-    questions.forEach(q => {
-      counts[q] = values.slice(k, k + QUESTIONS[q].size);
+    items.forEach(({ q, id }) => {
+      counts[id] = values.slice(k, k + QUESTIONS[q].size);
       k += QUESTIONS[q].size;
-      real[q] = values[k++] - 1;
+      real[id] = values[k++] - 1;
     });
     return { counts, real };
   }
@@ -226,7 +252,7 @@ function resultsView({ cfg, questions, due, picks, demo, onLoaded }) {
       return;
     }
     const { counts, real } = res;
-    const players = Math.max(0, ...questions.map(q => counts[q].reduce((a, b) => a + b, 0)));
+    const players = Math.max(0, ...items.map(({ id }) => counts[id].reduce((a, b) => a + b, 0)));
     if (!demo) {
       status.className = "notice";
       status.textContent = players ? "" : t("pool.noVotes");
@@ -234,33 +260,34 @@ function resultsView({ cfg, questions, due, picks, demo, onLoaded }) {
     }
     count.textContent = `${num(players)} ${t(players > 1 ? "pool.players" : "pool.player")}`;
 
-    list.replaceChildren(...questions.map(q => {
+    list.replaceChildren(...withBabyHeads(items, item => {
+      const { q, id } = item;
       const def = QUESTIONS[q];
       const labels = def.labels();
-      const max = Math.max(1, ...counts[q]);
-      const { title: qt, sub } = questionTitle(q, due);
+      const max = Math.max(1, ...counts[id]);
+      const { title: qt, sub } = questionTitle(item, due);
       return h("div", { class: "pool-result" },
         h("h3", { class: "pool-q" }, qt),
         sub ? h("p", { class: "pool-sub" }, sub) : null,
         h("ol", { class: "ranking pool-ranking" }, labels.map((label, i) => {
-          const mine = picks && picks[q] === i;
-          const right = real[q] === i;
+          const mine = picks && picks[id] === i;
+          const right = real[id] === i;
           return h("li", { class: `${mine ? "is-mine" : ""} ${right ? "is-real" : ""}`.trim() },
             h("span", { class: "ranking-name" },
               label,
               mine ? h("em", { class: "pool-tag" }, t("pool.yours")) : null,
               right ? h("em", { class: "pool-tag pool-tag--real" }, t("pool.real")) : null
             ),
-            h("span", { class: "ranking-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(counts[q][i] / max) * 100}%` } })),
-            h("span", { class: "ranking-votes" }, num(counts[q][i]))
+            h("span", { class: "ranking-bar", "aria-hidden": "true" }, h("span", { style: { width: `${(counts[id][i] / max) * 100}%` } })),
+            h("span", { class: "ranking-votes" }, num(counts[id][i]))
           );
         }))
       );
     }));
 
-    const answered = questions.filter(q => real[q] >= 0);
+    const answered = items.filter(({ id }) => real[id] >= 0);
     if (picks && answered.length) {
-      const good = answered.filter(q => picks[q] === real[q]).length;
+      const good = answered.filter(({ id }) => picks[id] === real[id]).length;
       score.textContent = `${t("pool.score")} ${good} / ${answered.length}`;
     } else {
       score.textContent = "";
@@ -276,50 +303,58 @@ function resultsView({ cfg, questions, due, picks, demo, onLoaded }) {
    Page des résultats (lien du créateur)
    ========================================================= */
 
-function mountResults(root, cfg, title, code) {
-  const picks = loadPicks(cfg.uuid);
+function mountResults(root, cfg, title, code, tv) {
+  const picks = tv ? null : loadPicks(cfg.uuid);
+  const items = itemsFor(cfg.questions, cfg.count);
   const adminBox = h("div");
   let admin = null;
+  let screen = null;
   const view = resultsView({
-    cfg, questions: cfg.questions, due: cfg.due, picks,
-    onLoaded: real => { if (admin) admin.sync(real); }
+    cfg, items, due: cfg.due, picks, tv,
+    onLoaded: real => {
+      if (admin) admin.sync(real);
+      if (screen) screen.mark();
+    }
   });
-  const playUrl = gameLink(ROUTE, { k: "pool", t: title, q: cfg.questions, d: cfg.due, u: cfg.uuid });
+  const playUrl = gameLink(ROUTE, cfg.raw);
 
-  root.append(
-    h("section", { class: "game game--pool game--results" },
-      h("h1", { class: "game-title" }, title),
-      view.el,
-      adminBox,
-      h("div", { class: "results-block" }, linkBox(playUrl, { label: t("tour.playLink"), shareTitle: title }))
-    )
+  const section = h("section", { class: `game game--pool game--results${tv ? " is-tv" : ""}` },
+    h("h1", { class: "game-title" }, title),
+    view.el,
+    tv ? null : h("div", { class: "results-tv" }, tvButton()),
+    adminBox,
+    tv ? null : h("div", { class: "results-block" }, linkBox(playUrl, { label: t("tour.playLink"), shareTitle: title }))
   );
+  root.append(section);
+  if (tv) screen = startTv(section, () => view.load());
 
-  if (code) {
+  if (code && !tv) {
     get(adminKey(cfg.uuid))
       .then(value => {
         if (String(value) !== String(code)) return;
-        admin = adminForm(cfg, () => view.load());
+        admin = adminForm(cfg, items, () => view.load());
         adminBox.replaceChildren(admin.el);
         view.load();
       })
       .catch(() => {});
   }
+
+  return () => { if (screen) screen.stop(); };
 }
 
 // Saisie des vraies réponses, une fois bébé né
-function adminForm(cfg, reload) {
+function adminForm(cfg, items, reload) {
   const radios = {};
-  const groups = cfg.questions.map(q => {
+  const groups = withBabyHeads(items, ({ q, id }) => {
     const def = QUESTIONS[q];
-    radios[q] = [];
+    radios[id] = [];
     const opts = [t("pool.unknown"), ...def.labels()].map((label, i) => {
-      const r = h("input", { type: "radio", name: `pool-real-${q}`, value: i - 1 });
-      radios[q].push(r);
+      const r = h("input", { type: "radio", name: `pool-real-${id}`, value: i - 1 });
+      radios[id].push(r);
       return h("label", { class: "pool-chip" }, r, h("span", null, label));
     });
     return fieldset(t(`pool.q.${q}`), h("div", { class: "pool-chips" }, opts));
-  });
+  }, "pool-baby pool-baby--admin");
   const saveBtn = button(t("pool.adminSave"), { variant: "primary", onclick: save });
 
   const el = h("div", { class: "results-block pool-admin" },
@@ -330,18 +365,18 @@ function adminForm(cfg, reload) {
   );
 
   function sync(real) {
-    cfg.questions.forEach(q => {
-      const idx = (real[q] ?? -1) + 1;
-      if (radios[q][idx]) radios[q][idx].checked = true;
+    items.forEach(({ id }) => {
+      const idx = (real[id] ?? -1) + 1;
+      if (radios[id][idx]) radios[id][idx].checked = true;
     });
   }
 
   async function save() {
     saveBtn.disabled = true;
-    const jobs = cfg.questions.map(q => {
-      const r = radios[q].find(x => x.checked);
+    const jobs = items.map(({ id }) => {
+      const r = radios[id].find(x => x.checked);
       const value = r ? Number(r.value) + 1 : 0;
-      return set(realKey(cfg.uuid, q), value);
+      return set(realKey(cfg.uuid, id), value);
     });
     const res = await Promise.allSettled(jobs);
     saveBtn.disabled = false;
@@ -364,6 +399,9 @@ function openCreator() {
   const dueField = field(t("pool.fDue"), due);
   const error = h("p", { class: "field-error", role: "alert" });
   const checks = Object.fromEntries(ORDER.map(q => [q, h("input", { type: "checkbox", checked: true })]));
+  const tvCheck = h("input", { type: "checkbox" });
+  const multi = multiFields(() => {});
+  multi.betweenField.remove();
   checks.date.addEventListener("change", () => { dueField.hidden = !checks.date.checked; });
 
   const createBtn = button(t("createLink"), { variant: "primary", onclick: submit });
@@ -371,10 +409,15 @@ function openCreator() {
     title: t("pool.name"),
     content: h("div", { class: "form" },
       field(t("pool.fTitle"), title),
+      multi.countField,
       fieldset(t("pool.fQuestions"), h("div", { class: "pool-checks" },
         ORDER.map(q => h("label", { class: "check" }, checks[q], h("span", null, t(`pool.q.${q}`))))
       )),
       dueField,
+      h("div", { class: "field" },
+        h("label", { class: "check" }, tvCheck, h("span", null, t("tv.option"))),
+        h("p", { class: "field-hint" }, t("tv.optionHint"))
+      ),
       error
     ),
     actions: [
@@ -394,9 +437,9 @@ function openCreator() {
       `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     const code = 100000 + Math.floor(Math.random() * 899999);
     const jobs = [set(adminKey(uuid), code)];
-    questions.forEach(q => {
-      for (let i = 0; i < QUESTIONS[q].size; i++) jobs.push(set(voteKey(uuid, q, i), 0));
-      jobs.push(set(realKey(uuid, q), 0));
+    itemsFor(questions, multi.count).forEach(({ q, id }) => {
+      for (let i = 0; i < QUESTIONS[q].size; i++) jobs.push(set(voteKey(uuid, id, i), 0));
+      jobs.push(set(realKey(uuid, id), 0));
     });
     const res = await Promise.allSettled(jobs);
     createBtn.disabled = false;
@@ -404,10 +447,13 @@ function openCreator() {
 
     const data = { k: "pool", t: valueOr(title), q: questions, u: uuid };
     if (checks.date.checked) data.d = due.value;
+    if (multi.count > 1) data.c = multi.count;
     sheet.close(true);
-    showLinks([
+    const links = [
       { label: t("tour.playLink"), url: gameLink(ROUTE, data) },
       { label: t("pool.adminLink"), url: gameLink(ROUTE, data, `&result=1&a=${code}`) }
-    ], data.t);
+    ];
+    if (tvCheck.checked) links.push({ label: t("tv.link"), url: gameLink(ROUTE, data, "&result=1&tv=1") });
+    showLinks(links, data.t);
   }
 }

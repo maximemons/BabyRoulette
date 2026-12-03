@@ -12,6 +12,9 @@ import * as words from "./words.js";
 import * as pool from "./pool.js";
 import * as memory from "./memory.js";
 import * as blur from "./blur.js";
+import * as cups from "./cups.js";
+import * as anagram from "./anagram.js";
+import { mountGenderWheel, mountNameWheel } from "./wheel.js";
 import * as mylinks from "./mylinks.js";
 import { init as initStore, count as savedCount } from "./store.js";
 
@@ -30,6 +33,10 @@ const ROUTES = {
   "baby-pool": { name: "pool", page: "babypool", mount: pool.mount },
   "memory-reveal": { name: "memory", page: "memoryreveal", mount: memory.mount },
   "blur-reveal": { name: "blur", page: "blurreveal", mount: blur.mount },
+  "cup-reveal": { name: "cups", page: "cupreveal", mount: cups.mount },
+  "wheel-reveal": { name: "wheel", page: "wheelreveal", mount: mountGenderWheel },
+  "anagram-reveal": { name: "anagram", page: "anagramreveal", mount: anagram.mount },
+  "wheel-name": { name: "wheelname", page: "wheelname", mount: mountNameWheel },
   "my-links": { name: "mylinks", page: "mylinks", mount: mylinks.mount },
   "about": { name: "about", page: "about", mount: mountAbout }
 };
@@ -41,12 +48,16 @@ const CATEGORIES = [
     { route: "gender-reveal", key: "slot", color: "pink", art: artSlot },
     { route: "scratch-reveal", key: "scratch", color: "blue", art: artScratch },
     { route: "egg-reveal", key: "egg", color: "butter", art: artEgg },
-    { route: "memory-reveal", key: "memory", color: "mint", art: artMemory }
+    { route: "memory-reveal", key: "memory", color: "mint", art: artMemory },
+    { route: "cup-reveal", key: "cups", color: "pink", art: artCups },
+    { route: "wheel-reveal", key: "wheel", color: "blue", art: artWheel }
   ] },
   { id: "name", games: [
     { route: "name-reveal", key: "wordle", color: "blue", art: artWordle },
     { route: "word-search", key: "words", color: "mint", art: artWords },
-    { route: "blur-reveal", key: "blur", color: "pink", art: artBlur }
+    { route: "blur-reveal", key: "blur", color: "pink", art: artBlur },
+    { route: "anagram-reveal", key: "anagram", color: "butter", art: artAnagram },
+    { route: "wheel-name", key: "wheelname", color: "mint", art: artNameWheel }
   ] },
   { id: "tour", games: [
     { route: "name-tournament", key: "tour", color: "butter", art: artTournament },
@@ -255,6 +266,26 @@ function artBlur() {
   return h("div", { class: "art art-blur" }, h("span", null, names[names.length - 4]));
 }
 
+function artCups() {
+  return h("div", { class: "art art-cups" }, h("span", null), h("span", { class: "is-up" }), h("span", null), h("b", null, "👶"));
+}
+
+function artWheel() {
+  return h("div", { class: "art art-wheel" }, h("i", null), h("b", null));
+}
+
+function artNameWheel() {
+  return h("div", { class: "art art-wheel art-wheel--names" }, h("i", null), h("b", null));
+}
+
+function artAnagram() {
+  const names = NAMES[lang()] || NAMES.en;
+  const name = names.find(n => n.length === 5) || "EMMA";
+  const letters = [...name.toUpperCase()];
+  const mixed = [...letters.slice(1), letters[0]];
+  return h("div", { class: "art art-anagram" }, mixed.map((l, i) => h("span", { style: { "--i": i } }, l)));
+}
+
 function artPool() {
   return h("div", { class: "art art-pool" },
     [35, 70, 100, 55, 25].map((v, i) => h("span", { style: { "--v": `${v}%`, "--i": i } }))
@@ -276,6 +307,10 @@ function mountAbout(root) {
     ["memoryreveal", t("memory.name")],
     ["wordsearch", t("words.name")],
     ["blurreveal", t("blur.name")],
+    ["cupreveal", t("cups.name")],
+    ["wheelreveal", t("wheel.name")],
+    ["anagramreveal", t("anagram.name")],
+    ["wheelname", t("wheelname.name")],
     ["nametournament", t("tour.name")],
     ["babypool", t("pool.name")],
     ["mylinks", t("links.page")],

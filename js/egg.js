@@ -1,11 +1,11 @@
 /* Baby Roulette : œuf surprise à faire éclore (révélation du sexe)
    On tapote l’œuf ou on secoue le téléphone (actif par défaut ; sur iPhone, l’autorisation est demandée au premier tap) : il se fissure peu à peu, puis s’ouvre sur la réponse.
-   Données du lien : { k: "egg", g, t, b, f, s } (voir reveal.js) */
+   Données du lien : { k: "egg", g, t, b, f, s, y, p } (voir reveal.js) */
 
 import { t } from "./i18n.js";
-import { h, svg, demoBanner, brokenNotice, madeWith, clearCreateFlag, wait } from "./ui.js";
+import { h, svg, wait } from "./ui.js";
 import { confetti } from "./effects.js";
-import { readGenderConfig, genderSetup, openGenderCreator } from "./reveal.js";
+import { mountGender } from "./reveal.js";
 
 const ROUTE = "egg-reveal";
 const KIND = "egg";
@@ -14,7 +14,6 @@ const STAGES = [2, 4, 6, 8];           // une fissure de plus à chacun de ces p
 const SHAKE_FORCE = 17;                // m/s², au-delà de la gravité
 const SHAKE_GAP = 280;                 // ms entre deux secousses comptées
 
-export const creator = () => openGenderCreator({ route: ROUTE, kind: KIND, nameKey: "egg.name", titleKey: "egg.title" });
 
 // Dessin statique (aucun contenu venant du lien) : coquille en deux moitiés, taches, fissures
 const EGG = "M100 8C152 8 186 108 186 160C186 214 148 244 100 244C52 244 14 214 14 160C14 108 48 8 100 8Z";
@@ -46,14 +45,15 @@ const SHELL = `
 </svg>`;
 
 export function mount(root, { params }) {
-  const cfg = readGenderConfig(params, KIND);
-  const g = genderSetup(cfg, "egg.title");
-  document.title = g.title;
+  return mountGender(root, { params, route: ROUTE, kind: KIND, nameKey: "egg.name", titleKey: "egg.title", cls: "egg", play });
+}
 
+// Un œuf (une manche : un bébé)
+function play(host, g, baby, onDone) {
   let taps = 0, hatched = false, alive = true, lastShake = 0, motionOn = false, asked = false;
 
-  const prize = h("span", { class: "egg-prize", "aria-hidden": "true" }, g.demo ? "🐣" : g.answer);
-  const glow = h("span", { class: `egg-glow egg-glow--${g.demo ? "demo" : g.male ? "boy" : "girl"}`, "aria-hidden": "true" });
+  const prize = h("span", { class: "egg-prize", "aria-hidden": "true" }, g.demo ? "🐣" : baby.answer);
+  const glow = h("span", { class: `egg-glow egg-glow--${g.demo ? "demo" : baby.male ? "boy" : "girl"}`, "aria-hidden": "true" });
   const egg = h("button", { class: "egg", type: "button", "aria-label": t("egg.aria"), onclick: tap },
     glow, prize, svg(SHELL, "egg-shell")
   );
@@ -65,21 +65,7 @@ export function mount(root, { params }) {
   const result = h("p", { class: "slot-result", "aria-live": "polite" });
 
 
-  root.append(
-    h("section", { class: "game game--egg" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, g.title),
-      h("div", { class: "egg-stage" }, egg),
-      status,
-      result,
-      g.demo ? demoBanner(creator) : madeWith()
-    )
-  );
-
-  if (g.demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    creator();
-  }
+  host.append(h("div", { class: "egg-stage" }, egg), status, result);
 
   // Secousse active par défaut sur téléphone. Sans API d’autorisation (Android), on écoute tout de suite ;
   // avec (Chrome récent, iPhone), on tente dès l’ouverture, et si le navigateur exige un geste, au premier tap.
@@ -152,8 +138,9 @@ export function mount(root, { params }) {
       return;
     }
     result.classList.add("is-win");
-    result.textContent = g.success;
-    confetti({ colors: g.colors });
+    result.textContent = baby.message;
+    confetti({ colors: baby.colors });
+    onDone();
   }
 
   return () => {

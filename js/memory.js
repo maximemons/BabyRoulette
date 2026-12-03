@@ -1,12 +1,12 @@
 /* Baby Roulette : Memory (révélation du sexe)
    On retourne les cartes deux par deux pour retrouver les paires. Une fois toutes les paires trouvées,
    les cartes se retournent une à une sur le symbole du bon sexe.
-   Données du lien : { k: "memory", g, t, b, f, s } (voir reveal.js) */
+   Données du lien : { k: "memory", g, t, b, f, s, y, p } (voir reveal.js) */
 
 import { t } from "./i18n.js";
-import { h, demoBanner, brokenNotice, madeWith, clearCreateFlag, shuffle, wait } from "./ui.js";
+import { h, shuffle, wait } from "./ui.js";
 import { confetti } from "./effects.js";
-import { readGenderConfig, genderSetup, openGenderCreator } from "./reveal.js";
+import { mountGender } from "./reveal.js";
 
 const ROUTE = "memory-reveal";
 const KIND = "memory";
@@ -15,13 +15,16 @@ const MISS_DELAY = 900;              // ms avant de recacher deux cartes différ
 const WAVE = 90;                     // ms entre deux cartes lors de la révélation finale
 const DECK = ["🍼", "🧸", "🦆", "🧦", "🎈", "🌙", "⭐", "🐣", "🍪", "🐻", "🚼", "🪀"];
 
-export const creator = () => openGenderCreator({ route: ROUTE, kind: KIND, nameKey: "memory.name", titleKey: "memory.title" });
 
 export function mount(root, { params }) {
-  const cfg = readGenderConfig(params, KIND);
-  const g = genderSetup(cfg, "memory.title");
-  document.title = g.title;
+  return mountGender(root, {
+    params, route: ROUTE, kind: KIND, nameKey: "memory.name", titleKey: "memory.title",
+    helpKey: "memory.help", cls: "memory", play
+  });
+}
 
+// Une grille (une manche : un bébé)
+function play(host, g, baby, onDone) {
   // Les symboles du jeu ne doivent pas ressembler à la réponse
   const pool = DECK.filter(s => s !== g.boy && s !== g.girl);
   const faces = shuffle(shuffle(pool).slice(0, PAIRS).flatMap(s => [s, s]));
@@ -48,25 +51,8 @@ export function mount(root, { params }) {
 
   const grid = h("div", { class: "memory-grid", role: "group", "aria-label": t("memory.aria") }, cards.map(c => c.el));
 
-  root.append(
-    h("section", { class: "game game--memory" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, g.title),
-      h("p", { class: "game-help" }, t("memory.help")),
-      counter,
-      grid,
-      status,
-      revealBtn,
-      result,
-      g.demo ? demoBanner(creator) : madeWith()
-    )
-  );
+  host.append(counter, grid, status, revealBtn, result);
   paintCounter();
-
-  if (g.demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    creator();
-  }
 
   /* -------------------------------------------- Cartes */
 
@@ -132,7 +118,7 @@ export function mount(root, { params }) {
     await wait(500);
     if (!alive) return;
 
-    const finals = g.demo ? shuffle(cards.map((_, i) => [g.boy, g.girl, "?"][i % 3])) : cards.map(() => g.answer);
+    const finals = g.demo ? shuffle(cards.map((_, i) => [g.boy, g.girl, "?"][i % 3])) : cards.map(() => baby.answer);
     cards.forEach((c, i) => {
       c.faceEl.textContent = finals[i];
       c.el.classList.add("is-final");
@@ -147,10 +133,11 @@ export function mount(root, { params }) {
       result.textContent = t("memory.demoText");
       return;
     }
-    grid.classList.add(`is-${g.male ? "boy" : "girl"}`);
+    grid.classList.add(`is-${baby.male ? "boy" : "girl"}`);
     result.classList.add("is-win");
-    result.textContent = g.success;
-    confetti({ colors: g.colors });
+    result.textContent = baby.message;
+    confetti({ colors: baby.colors });
+    onDone();
   }
 
   return () => { alive = false; };

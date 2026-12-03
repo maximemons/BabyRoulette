@@ -14,10 +14,14 @@ const GAME_KEYS = {
   "word-search": "words.name",
   "blur-reveal": "blur.name",
   "name-tournament": "tour.name",
-  "baby-pool": "pool.name"
+  "baby-pool": "pool.name",
+  "cup-reveal": "cups.name",
+  "wheel-reveal": "wheel.name",
+  "anagram-reveal": "anagram.name",
+  "wheel-name": "wheelname.name"
 };
 
-const ROLE_KEYS = { play: "links.rolePlay", results: "links.roleResults", admin: "links.roleAdmin" };
+const ROLE_KEYS = { play: "links.rolePlay", results: "links.roleResults", admin: "links.roleAdmin", tv: "links.roleTv" };
 
 export function mount(root) {
   document.title = `${t("links.page")} · Baby Roulette`;

@@ -44,11 +44,11 @@ const routeOf = url => {
   try { return new URL(url).hash.replace(/^#\/?/, "").split("?")[0]; } catch { return ""; }
 };
 
-// Rôle d’un lien d’après son adresse : à jouer, résultats, ou résultats + réponses (créateur des pronostics)
+// Rôle d’un lien d’après son adresse : à jouer, résultats, grand écran, ou résultats + réponses (créateur des pronostics)
 export function roleOf(url) {
   const q = (url.split("#")[1] || "").split("?")[1] || "";
   const p = new URLSearchParams(q);
-  if (p.get("result") === "1" || p.get("result") === "true") return p.has("a") ? "admin" : "results";
+  if (p.get("result") === "1" || p.get("result") === "true") return p.has("a") ? "admin" : p.get("tv") === "1" ? "tv" : "results";
   return "play";
 }
 
@@ -57,7 +57,7 @@ function cleanItem(raw) {
   const links = (Array.isArray(raw.links) ? raw.links : [])
     .map(l => {
       const url = safeUrl(l && l.url);
-      return url ? { url, role: ["play", "results", "admin"].includes(l.role) ? l.role : roleOf(url) } : null;
+      return url ? { url, role: ["play", "results", "admin", "tv"].includes(l.role) ? l.role : roleOf(url) } : null;
     })
     .filter(Boolean)
     .slice(0, 5);

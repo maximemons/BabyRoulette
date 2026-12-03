@@ -1,14 +1,14 @@
 /* Baby Roulette : Motus du prénom (ancien wordle.html)
-   Données du lien : { k: "wordle", n: prénom, t: titre, s: message de réussite,
-                       x: message d’échec, a: révélation après échec (vide = aucune) } */
+   Données du lien : { k: "wordle", n: prénom (ou tableau : jumeaux…), t: titre, s: message de réussite,
+                       x: message d’échec, a: révélation après échec (vide = aucune), y: message entre deux bébés } */
 
-import { t, lang, NAMES } from "./i18n.js";
-import {
-  h, svg, ICONS, button, field, input, valueOr, openSheet, showLinks, toast,
-  demoBanner, brokenNotice, madeWith, clearCreateFlag, wait
-} from "./ui.js";
+import { t, lang } from "./i18n.js";
+import { h, svg, ICONS, button, field, input, valueOr, openSheet, showLinks, toast, wait } from "./ui.js";
 import { readParams, gameLink } from "./share.js";
 import { confetti, puff } from "./effects.js";
+import {
+  asList, packList, multiFields, namesBlock, mountNames, nameSuccess, revealSheet, failSheet, demoEndSheet
+} from "./multi.js";
 
 const ROUTE = "name-reveal";
 const MAX_TRIES = 6;
@@ -33,11 +33,12 @@ const isLetter = c => /^[a-z]$/.test(c);
 function readConfig(params) {
   const { data, legacy, broken } = readParams(params);
   if (data && data.k === "wordle" && data.n) {
-    return { shared: true, name: data.n, title: data.t, success: data.s, fail: data.x, anyway: data.a || "" };
+    const names = asList(data.n).map(String);
+    if (names.length) return { shared: true, names, title: data.t, success: data.s, fail: data.x, anyway: data.a || "", between: data.y };
   }
   if (legacy && legacy.length >= 5 && legacy[0]) {
     const [name, title, success, fail, ...anyway] = legacy;
-    return { shared: true, name, title, success, fail, anyway: anyway.join(";") };
+    return { shared: true, names: [name], title, success, fail, anyway: anyway.join(";") };
   }
   if (data || legacy || broken) return { broken: true };
   return { shared: false };
@@ -45,13 +46,15 @@ function readConfig(params) {
 
 export function mount(root, { params }) {
   const cfg = readConfig(params);
-  const demo = !cfg.shared;
-  const list = NAMES[lang()] || NAMES.en;
-  const shownName = demo ? list[Math.floor(Math.random() * list.length)] : cfg.name;
+  return mountNames(root, { params, cfg, route: ROUTE, cls: "wordle", titleKey: "wordle.title", creator: openCreator, play });
+}
+
+// Une grille de Motus (une manche : un prénom)
+function play(host, ctx) {
+  const { cfg, demo } = ctx;
+  const shownName = ctx.name;
   const word = [...normalize(shownName)].slice(0, MAX_LENGTH);
   const L = word.length;
-  const title = cfg.title || t("wordle.title");
-  document.title = title;
 
   let layout = loadLayout();
   let row = 0;
@@ -65,7 +68,7 @@ export function mount(root, { params }) {
 
   /* -------------------------------------------- Plateau */
 
-  const board = h("div", { class: "board", style: { "--len": L }, role: "grid", "aria-label": title });
+  const board = h("div", { class: "board", style: { "--len": L }, role: "grid", "aria-label": t("wordle.name") });
   const rows = Array.from({ length: MAX_TRIES }, () => {
     const cells = word.map(c => h("div", { class: `cell${isLetter(c) ? "" : " is-fixed"}`, role: "gridcell" }));
     const el = h("div", { class: "board-row", role: "row" }, cells);
@@ -76,24 +79,14 @@ export function mount(root, { params }) {
   const keyboard = h("div", { class: "keyboard", "aria-label": t("wordle.keyboard") });
   const layoutBtn = h("button", { class: "link-btn", type: "button", onclick: toggleLayout });
 
-  root.append(
-    h("section", { class: "game game--wordle" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, title),
-      h("div", { class: "board-wrap" }, board),
-      keyboard,
-      h("div", { class: "keyboard-foot" }, layoutBtn),
-      demo ? demoBanner(openCreator) : madeWith()
-    )
+  host.append(
+    h("div", { class: "board-wrap" }, board),
+    keyboard,
+    h("div", { class: "keyboard-foot" }, layoutBtn)
   );
 
   buildKeyboard();
   paintRow();
-
-  if (demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    openCreator();
-  }
 
   document.addEventListener("keydown", onKeydown);
 
@@ -244,37 +237,11 @@ export function mount(root, { params }) {
     await wait(won ? 1300 : 900);
     if (!document.body.contains(board)) return;
 
-    if (demo) return demoEnd();
+    if (demo) return demoEndSheet(ctx.creator);
 
-    if (won) {
-      openSheet({
-        title: cfg.success || t("wordle.fSuccessPh") + shownName,
-        tone: "success",
-        content: h("p", { class: "reveal-name" }, shownName)
-      });
-      return;
-    }
-    const sheet = openSheet({
-      title: cfg.fail || t("wordle.fFailPh"),
-      content: null,
-      actions: cfg.anyway ? [button(t("continue"), { variant: "primary", onclick: revealAnyway })] : []
-    });
-    function revealAnyway() {
-      sheet.close(true);
-      openSheet({ title: cfg.anyway, tone: "success", content: h("p", { class: "reveal-name" }, shownName) });
-      confetti();
-    }
-  }
-
-  function demoEnd() {
-    const sheet = openSheet({
-      title: t("wordle.demoEndTitle"),
-      content: h("p", { class: "sheet-lead" }, t("wordle.demoEndText")),
-      actions: [
-        button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
-        button(t("createYours"), { variant: "primary", icon: "plus", onclick: () => { sheet.close(true); openCreator(); } })
-      ]
-    });
+    const end = { name: shownName, onDone: ctx.done, more: ctx.more, last: ctx.last };
+    if (won) revealSheet({ title: nameSuccess(cfg, shownName, ctx.total), ...end });
+    else failSheet({ fail: cfg.fail || t("wordle.fFailPh"), anyway: cfg.anyway, ...end });
   }
 
   return () => document.removeEventListener("keydown", onKeydown);
@@ -284,41 +251,40 @@ export function mount(root, { params }) {
 
 function openCreator() {
   const title = input({ placeholder: t("wordle.fTitlePh"), maxlength: 60 });
-  const name = input({ maxlength: MAX_LENGTH, autocapitalize: "words", required: true });
   const success = input({ placeholder: t("wordle.fSuccessPh"), maxlength: 120 });
   const fail = input({ placeholder: t("wordle.fFailPh"), maxlength: 120 });
   const anyway = input({ placeholder: t("wordle.fAnywayPh"), maxlength: 120 });
   const reveal = h("input", { type: "checkbox", checked: true, onchange: () => { anyway.disabled = !reveal.checked; } });
-  const nameField = field(t("wordle.fName"), name);
-  const error = h("p", { class: "field-error", role: "alert" });
-  nameField.append(error);
 
-  name.addEventListener("input", () => {
-    const n = name.value.trim();
-    success.placeholder = t("wordle.fSuccessPh") + n;
-    anyway.placeholder = t("wordle.fAnywayPh") + n;
-    if (error.textContent) validate();
+  const names = namesBlock({
+    maxlength: MAX_LENGTH,
+    check: v => {
+      const letters = [...normalize(v)].filter(isLetter).length;
+      return letters >= 2 ? "" : (v.trim() ? t("wordle.nameShort") : t("required"));
+    },
+    onInput: placeholders
   });
+  const multi = multiFields(count => { names.setCount(count); placeholders(); });
 
-  function validate() {
-    const letters = [...normalize(name.value)].filter(isLetter).length;
-    const ok = letters >= 2;
-    error.textContent = ok ? "" : (name.value.trim() ? t("wordle.nameShort") : t("required"));
-    name.setAttribute("aria-invalid", ok ? "false" : "true");
-    return ok;
+  function placeholders() {
+    const n = multi.count > 1 ? "" : names.values()[0] || "";
+    success.placeholder = multi.count > 1 ? t("multi.successPh") : t("wordle.fSuccessPh") + n;
+    anyway.placeholder = multi.count > 1 ? t("multi.anywayPh") : t("wordle.fAnywayPh") + n;
   }
 
   const sheet = openSheet({
     title: t("wordle.name"),
     content: h("div", { class: "form" },
       field(t("wordle.fTitle"), title),
-      nameField,
+      multi.countField,
+      names.el,
       field(t("wordle.fSuccess"), success),
       field(t("wordle.fFail"), fail),
       h("div", { class: "field" },
         h("label", { class: "check" }, reveal, h("span", null, t("wordle.fAnyway"))),
         anyway
-      )
+      ),
+      multi.betweenField
     ),
     actions: [
       button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
@@ -327,14 +293,15 @@ function openCreator() {
   });
 
   function submit() {
-    if (!validate()) { name.focus(); return; }
+    if (!names.validate()) return;
     const data = {
       k: "wordle",
-      n: name.value.trim(),
+      n: packList(names.values()),
       t: valueOr(title),
       s: valueOr(success),
       x: valueOr(fail),
-      a: reveal.checked ? valueOr(anyway) : ""
+      a: reveal.checked ? valueOr(anyway) : "",
+      ...multi.extra()
     };
     sheet.close(true);
     showLinks([{ url: gameLink(ROUTE, data) }], data.t);

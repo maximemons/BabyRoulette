@@ -1,17 +1,15 @@
 /* Baby Roulette : mots mêlés (révélation du prénom)
    Le prénom est caché dans une grille au milieu d’autres mots. La grille est tirée à partir
    d’une graine stockée dans le lien : tout le monde a la même.
-   Données du lien : { k: "words", n: prénom, t: titre, s: message de réussite,
-                       w: [autres mots] (facultatif), z: graine } */
+   Données du lien : { k: "words", n: prénom (ou tableau : jumeaux…), t: titre, s: message de réussite,
+                       w: [autres mots] (facultatif), z: graine, y: message entre deux bébés } */
 
-import { t, lang, NAMES } from "./i18n.js";
-import {
-  h, button, field, input, valueOr, openSheet, showLinks, toast,
-  demoBanner, brokenNotice, madeWith, clearCreateFlag, wait
-} from "./ui.js";
+import { t } from "./i18n.js";
+import { h, button, field, input, valueOr, openSheet, showLinks, toast, wait } from "./ui.js";
 import { readParams, gameLink } from "./share.js";
 import { confetti } from "./effects.js";
 import { normalize } from "./wordle.js";
+import { asList, packList, multiFields, namesBlock, mountNames, nameSuccess, revealSheet, demoEndSheet } from "./multi.js";
 
 const ROUTE = "word-search";
 const MIN_SIZE = 8;
@@ -102,9 +100,10 @@ export function buildGrid(name, decoys, seed) {
 
 function readConfig(params) {
   const { data, legacy, broken } = readParams(params);
-  if (data && data.k === "words" && data.n && gridWord(data.n).length >= 2) {
+  const names = data && data.k === "words" ? asList(data.n).map(String).filter(n => gridWord(n).length >= 2) : [];
+  if (names.length) {
     return {
-      shared: true, name: String(data.n), title: data.t, success: data.s,
+      shared: true, names, title: data.t, success: data.s, between: data.y,
       decoys: Array.isArray(data.w) ? data.w.map(String) : null,
       seed: Number(data.z) || 1
     };
@@ -117,15 +116,17 @@ function readConfig(params) {
 
 export function mount(root, { params }) {
   const cfg = readConfig(params);
-  const demo = !cfg.shared;
-  const list = NAMES[lang()] || NAMES.en;
-  const shownName = demo ? list[Math.floor(Math.random() * list.length)] : cfg.name;
+  return mountNames(root, { params, cfg, route: ROUTE, cls: "words", titleKey: "words.title", creator: openCreator, play });
+}
+
+// Une grille (une manche : un prénom). Chaque bébé a sa propre grille, toujours la même pour tous les joueurs.
+function play(host, ctx) {
+  const { cfg, demo } = ctx;
+  const shownName = ctx.name;
   const name = gridWord(shownName).slice(0, MAX_SIZE);
   const decoys = cleanDecoys(cfg.decoys && cfg.decoys.length ? cfg.decoys : defaultDecoys(), name);
-  const grid = buildGrid(name, decoys, demo ? newSeed() : cfg.seed);
+  const grid = buildGrid(name, decoys, demo ? newSeed() : ((cfg.seed + ctx.index * 7919) % 2147483646) + 1);
   const n = grid.size;
-  const title = cfg.title || t("words.title");
-  document.title = title;
 
   const toFind = decoys.filter(w => grid.placed[w]);
   const found = new Set();
@@ -141,29 +142,19 @@ export function mount(root, { params }) {
   const chips = Object.fromEntries(toFind.map(w => [w, h("li", null, w)]));
   const hintBtn = h("button", { class: "link-btn", type: "button", onclick: hint }, t("words.hint"));
 
-  root.append(
-    h("section", { class: "game game--words" },
-      cfg.broken ? brokenNotice() : null,
-      h("h1", { class: "game-title" }, title),
-      h("div", { class: "ws-target" },
-        h("p", { class: "ws-label" }, t("words.mystery")),
-        mystery
-      ),
-      h("div", { class: "ws-board" }, board),
-      h("p", { class: "game-help" }, t("words.help")),
-      toFind.length ? h("div", { class: "ws-words" },
-        h("p", { class: "ws-label" }, t("words.toFind")),
-        h("ul", { class: "ws-list" }, Object.values(chips))
-      ) : null,
-      hintBtn,
-      demo ? demoBanner(openCreator) : madeWith()
-    )
+  host.append(
+    h("div", { class: "ws-target" },
+      h("p", { class: "ws-label" }, t("words.mystery")),
+      mystery
+    ),
+    h("div", { class: "ws-board" }, board),
+    h("p", { class: "game-help" }, t("words.help")),
+    toFind.length ? h("div", { class: "ws-words" },
+      h("p", { class: "ws-label" }, t("words.toFind")),
+      h("ul", { class: "ws-list" }, Object.values(chips))
+    ) : null,
+    hintBtn
   );
-
-  if (demo && params.has("create")) {
-    clearCreateFlag(ROUTE);
-    openCreator();
-  }
 
   /* Sélection : glisser d’une lettre à l’autre, ou toucher la première puis la dernière */
   let start = null, current = null, moved = false, pending = null, selected = [];
@@ -285,22 +276,8 @@ export function mount(root, { params }) {
     await wait(1200);
     if (!document.body.contains(board)) return;
 
-    if (demo) {
-      const sheet = openSheet({
-        title: t("words.demoEndTitle"),
-        content: h("p", { class: "sheet-lead" }, t("wordle.demoEndText")),
-        actions: [
-          button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
-          button(t("createYours"), { variant: "primary", icon: "plus", onclick: () => { sheet.close(true); openCreator(); } })
-        ]
-      });
-      return;
-    }
-    openSheet({
-      title: cfg.success || t("wordle.fSuccessPh") + shownName,
-      tone: "success",
-      content: h("p", { class: "reveal-name" }, shownName)
-    });
+    if (demo) return demoEndSheet(ctx.creator, t("words.demoEndTitle"));
+    revealSheet({ title: nameSuccess(cfg, shownName, ctx.total), name: shownName, onDone: ctx.done, more: ctx.more, last: ctx.last });
   }
 }
 
@@ -308,36 +285,35 @@ export function mount(root, { params }) {
 
 function openCreator() {
   const title = input({ placeholder: t("words.title"), maxlength: 60 });
-  const name = input({ maxlength: 30, autocapitalize: "words", required: true });
   const success = input({ placeholder: t("wordle.fSuccessPh"), maxlength: 120 });
   const decoys = input({ placeholder: defaultDecoys().join(", "), maxlength: 120, autocapitalize: "characters" });
-  const nameField = field(t("wordle.fName"), name);
-  const error = h("p", { class: "field-error", role: "alert" });
-  nameField.append(error);
 
-  name.addEventListener("input", () => {
-    success.placeholder = t("wordle.fSuccessPh") + name.value.trim();
-    if (error.textContent) validate();
+  const names = namesBlock({
+    maxlength: 30,
+    check: v => {
+      const len = gridWord(v).length;
+      if (!v.trim()) return t("required");
+      if (len < 2) return t("wordle.nameShort");
+      if (len > MAX_SIZE) return t("words.nameLong");
+      return "";
+    },
+    onInput: placeholders
   });
+  const multi = multiFields(count => { names.setCount(count); placeholders(); });
 
-  function validate() {
-    const len = gridWord(name.value).length;
-    let msg = "";
-    if (!name.value.trim()) msg = t("required");
-    else if (len < 2) msg = t("wordle.nameShort");
-    else if (len > MAX_SIZE) msg = t("words.nameLong");
-    error.textContent = msg;
-    name.setAttribute("aria-invalid", msg ? "true" : "false");
-    return !msg;
+  function placeholders() {
+    success.placeholder = multi.count > 1 ? t("multi.successPh") : t("wordle.fSuccessPh") + (names.values()[0] || "");
   }
 
   const sheet = openSheet({
     title: t("words.name"),
     content: h("div", { class: "form" },
       field(t("wordle.fTitle"), title),
-      nameField,
+      multi.countField,
+      names.el,
       field(t("wordle.fSuccess"), success),
-      field(t("words.fDecoys"), decoys, { optional: true, hint: t("words.fDecoysHint") })
+      field(t("words.fDecoys"), decoys, { optional: true, hint: t("words.fDecoysHint") }),
+      multi.betweenField
     ),
     actions: [
       button(t("cancel"), { variant: "ghost", onclick: () => sheet.close() }),
@@ -346,12 +322,13 @@ function openCreator() {
   });
 
   function submit() {
-    if (!validate()) { name.focus(); return; }
-    const n = name.value.trim();
-    const data = { k: "words", n, t: valueOr(title), s: valueOr(success), z: newSeed() };
+    if (!names.validate()) return;
+    const list = names.values();
+    const data = { k: "words", n: packList(list), t: valueOr(title), s: valueOr(success), z: newSeed(), ...multi.extra() };
     // Les mots sont toujours écrits dans le lien : la grille ne dépend pas de la langue du joueur
     const custom = decoys.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
-    data.w = cleanDecoys(custom.length ? custom : defaultDecoys(), gridWord(n));
+    const avoid = new Set(list.map(gridWord));
+    data.w = cleanDecoys(custom.length ? custom : defaultDecoys(), gridWord(list[0])).filter(w => !avoid.has(w));
     sheet.close(true);
     showLinks([{ url: gameLink(ROUTE, data) }], data.t);
   }

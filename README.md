@@ -37,6 +37,22 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 - Un lien « Tout retourner d’un coup » sert d’alternative (clavier, lecteur d’écran, impatients).
 - Mêmes réglages que la carte à gratter. En démo, les cartes finales mélangent les deux symboles et un point d’interrogation.
 
+#### Bonneteau
+
+- Bébé 👶 se cache sous l’un des trois gobelets ; on les mélange (de plus en plus vite à chaque essai), puis on choisit.
+- Bébé trouvé : il se transforme en symbole du bon sexe. Jamais trouvé au premier essai, toujours trouvé au plus tard au 3ᵉ.
+- Mêmes réglages que le bandit manchot (dont le message d’échec). En démo, bébé reste un mystère.
+
+#### La roue
+
+- Une roue aux cases garçon / fille en alternance. Elle ralentit, s’arrête presque sur la case voisine… puis bascule sur la bonne (parfois en revenant en arrière).
+- Mêmes réglages que la carte à gratter. En démo, elle s’arrête sur un point d’interrogation.
+
+### Réglages communs aux jeux du sexe
+
+- **Plusieurs bébés** : jumeaux, triplés… jusqu’à sextuplés, avec le sexe de chacun (voir plus bas).
+- **Couleurs** : bleu et rose (par défaut), sauge et terracotta, moutarde et lavande, menthe et pêche. La palette colore les confettis, la lueur de l’œuf, le Memory, la roue et le message de réussite.
+
 ### Prénom
 
 #### Motus
@@ -62,19 +78,47 @@ L’accueil range les jeux en trois catégories, avec des filtres (Tous, Sexe, P
 - Le prénom est dessiné dans un canevas, jamais dans le texte de la page.
 - Mêmes réglages que Motus, dont la révélation après échec.
 
+#### Anagramme
+
+- Les lettres du prénom sont mélangées (jamais dans le bon ordre) ; on les touche dans l’ordre pour le reconstituer, une lettre placée se retire en la touchant.
+- Accents ignorés, tirets et espaces donnés d’office. Après une erreur, les lettres bien placées restent.
+- « Un indice ? » pose et bloque la lettre suivante. Boutons Mélanger et Tout retirer. Clavier physique accepté.
+
+#### Roue des prénoms
+
+- Le vrai prénom est sur une roue au milieu d’autres (jusqu’à 15), choisis par le créateur ou, à défaut, des prénoms courants de sa langue (écrits dans le lien).
+- La roue ralentit, s’arrête presque sur un autre prénom, puis bascule sur le bon.
+
 ### Tournoi
 
 #### Tournoi de prénoms
 
 - Duels entre prénoms jusqu’au choix final ; avec un nombre impair, un prénom passe directement au tour suivant.
 - Chaque tournoi terminé ajoute un vote au prénom gagnant.
-- Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats (podium, classement, actualisation toutes les 30 s).
+- **Une seule participation par appareil** : le choix est gardé sur l’appareil, et rouvrir le lien affiche « Tu as déjà participé » avec les choix faits (voir `js/played.js`). Rejouer n’est possible qu’en démo.
+- Jumeaux, triplés… : une liste de prénoms par bébé, un tournoi par bébé à la suite ; une participation interrompue reprend au bébé suivant.
+- Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats (podium et classement par bébé, actualisation toutes les 30 s).
 
 #### Pronostics
 
 - Chacun parie sur le sexe, la date de naissance (par rapport au terme), le poids, la taille et les cheveux. Le créateur choisit les questions.
 - Une seule participation par appareil ; après avoir voté, on voit la répartition des paris.
+- Jumeaux, triplés… : la date est commune, les autres questions sont posées pour chaque bébé.
 - Le créateur reçoit deux liens : un pour jouer, un pour suivre les résultats et saisir les vraies réponses après la naissance. Chaque joueur voit alors son score.
+
+### Diffusion sur grand écran (tournoi, pronostics)
+
+- Case « Diffusion sur grand écran » à la création : un lien de plus, à ouvrir sur une télé ou un ordinateur. Le bouton « Diffuser sur grand écran » de la page des résultats y mène aussi.
+- `&tv=1` : en-tête et pied de page masqués, textes en grand, bébés côte à côte, actualisation toutes les 15 s, heure de la dernière mise à jour, bouton plein écran, écran gardé allumé (Wake Lock). Le lien grand écran ne donne pas accès à la saisie des vraies réponses.
+
+## Jumeaux, triplés…
+
+Tous les jeux proposent le nombre de bébés (de 1 à 6) à la création.
+
+- Jeux du sexe : le sexe de chaque bébé ; jeux du prénom : un prénom par bébé ; tournoi : une liste par bébé ; pronostics : les questions par bébé.
+- Le jeu se joue en manches. À la fin d’une manche, le **message entre deux bébés** choisi par le créateur s’affiche (« Attends… ce n’est pas fini ! 👀 » par défaut), puis **le jeu du bébé suivant apparaît** en dessous.
+- Chaque manche annonce son bébé (« C’est une fille 🎉 », « Trop hâte de rencontrer Louise »). À la fin, un récapitulatif reprend tous les bébés avec le message de réussite du créateur.
+- Dans le lien, une valeur seule pour un bébé (les liens d’un seul bébé ne changent pas) et un tableau sinon : `g: [1, 2]`, `n: ["Louise", "Paul"]`, et `y` pour le message entre deux bébés.
 
 ## Mes liens
 
@@ -111,7 +155,13 @@ Toute la configuration d’un jeu tient dans le lien : aucun compte, aucune base
 | Prénom flou | `#/blur-reveal` | `k: "blur"`, `n` prénom, `t`, `s`, `x`, `a` |
 | Mots mêlés | `#/word-search` | `k: "words"`, `n` prénom, `t`, `s`, `w` autres mots, `z` graine de la grille |
 | Tournoi | `#/name-tournament` | `k: "tour"`, `t`, `n` liste des prénoms, `u` identifiant des votes ; `&result=1` pour les résultats |
-| Pronostics | `#/baby-pool` | `k: "pool"`, `t`, `q` questions, `d` date du terme (AAAA-MM-JJ), `u` identifiant ; `&result=1&a=<code>` pour le lien du créateur |
+| Pronostics | `#/baby-pool` | `k: "pool"`, `t`, `q` questions, `d` date du terme (AAAA-MM-JJ), `u` identifiant, `c` nombre de bébés ; `&result=1&a=<code>` pour le lien du créateur, `&result=1&tv=1` pour le grand écran |
+| Bonneteau | `#/cup-reveal` | `k: "cups"`, `g`, `t`, `b` / `f`, `s`, `x` |
+| La roue | `#/wheel-reveal` | `k: "wheel"`, `g`, `t`, `b` / `f`, `s` |
+| Anagramme | `#/anagram-reveal` | `k: "anagram"`, `n`, `t`, `s` |
+| Roue des prénoms | `#/wheel-name` | `k: "wheelname"`, `n`, `w` autres prénoms de la roue, `t`, `s` |
+
+Champs communs : `g` et `n` peuvent être des tableaux (plusieurs bébés), `y` message entre deux bébés, `p` palette des jeux du sexe (`sage`, `sun`, `sea` ; absente = bleu et rose). Le tournoi accepte `n` en liste de listes (une par bébé) et `&tv=1` sur le lien des résultats.
 
 Sans paramètre, chaque jeu s’ouvre en démo. `?create=1` ouvre directement le formulaire de création.
 
@@ -123,9 +173,11 @@ Les vues des pages et les votes du tournoi passent par [countapi.mileshilliard.c
 babyrouletteviews                  vues au total
 babyrouletteviews<page>            vues par page (index, genderreveal, scratchreveal, eggreveal, memoryreveal,
                                    wordle, wordsearch, blurreveal, nametournament, babypool,
+                                   cupreveal, wheelreveal, anagramreveal, wheelname,
                                    mylinks, about)
-<identifiant du tournoi><prénom>   votes d’un prénom
-<identifiant><question><tranche>   pronostics d’une tranche (ex. …weight2)
+<identifiant du tournoi><prénom>   votes d’un prénom (bébé 1)
+<identifiant>b<i>-<prénom>         votes d’un prénom pour le bébé n° i+1 (jumeaux…)
+<identifiant><question><tranche>   pronostics d’une tranche (ex. …weight2 ; bébé 2 : …weightb12)
 <identifiant>real<question>        vraie réponse : numéro de la tranche + 1 (0 = pas encore)
 <identifiant>admin                 code du lien du créateur des pronostics
 ```
@@ -164,6 +216,12 @@ js/memory.js          Memory
 js/words.js           mots mêlés
 js/blur.js            prénom flou
 js/pool.js            pronostics
+js/cups.js            bonneteau
+js/wheel.js           roue (sexe et prénom)
+js/anagram.js         anagramme
+js/multi.js           jumeaux, triplés… : manches, récapitulatif, champs de création
+js/played.js          « déjà joué sur cet appareil » (tournoi, pronostics)
+js/tv.js              diffusion sur grand écran
 js/store.js           liens créés gardés sur l’appareil (3 copies, export / import)
 js/mylinks.js         page « Mes liens »
 sw.js                 service worker : cache hors ligne
